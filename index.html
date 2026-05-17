@@ -1,0 +1,2751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CleanCity — Report. Clean. Earn.</title>
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#090e09">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CleanCity">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Report garbage sites, earn credits, and help clean your city.">
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="#" id="pwa-manifest">
+  <!-- Apple Touch Icon (inline SVG as data URI) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23090e09'/><text y='.9em' font-size='80'>🌿</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- EmailJS -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <!-- Google Sign-In -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Leaflet — interactive map for manual location picking -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <!-- Firebase compat SDKs — load synchronously, no module race condition -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
+  <script>
+    // ── CleanCity Firebase Project: cleancity-kare1 ──
+    firebase.initializeApp({
+      apiKey:            "AIzaSyA0U8DhJjHJNZFXuYEE-5uZ4rJCLOe5CQk",
+      authDomain:        "cleancity-kare1.firebaseapp.com",
+      projectId:         "cleancity-kare1",
+      storageBucket:     "cleancity-kare1.firebasestorage.app",
+      messagingSenderId: "1088125612995",
+      appId:             "1:1088125612995:web:8a6fb57e36fd695eae0376",
+      measurementId:     "G-MD69SRK35F"
+    });
+    try { firebase.analytics(); } catch(e) {}
+
+    // Signal app scripts that Firebase is ready
+    window._FB_READY = true;
+    document.addEventListener('DOMContentLoaded', () => {
+      document.dispatchEvent(new Event('fb-ready'));
+    });
+  </script>
+
+  <style>
+    :root {
+      --primary:#22c55e; --primary-dark:#16a34a; --primary-light:#4ade80;
+      --primary-glow:rgba(34,197,94,0.16);
+      --accent:#fbbf24; --accent2:#38bdf8; --danger:#f87171;
+      --bg:#090e09; --bg2:#0d170d; --bg3:#111a11;
+      --card:rgba(17,26,17,0.9); --card-h:rgba(20,32,20,0.95);
+      --border:rgba(34,197,94,0.13); --border-b:rgba(34,197,94,0.28);
+      --text-1:#e4f2e4; --text-2:#9aaf9a; --text-m:#5a6e5a;
+      --r:16px; --r-s:10px;
+      --tr:all 0.2s cubic-bezier(.4,0,.2,1);
+      --sh:0 8px 32px rgba(0,0,0,0.55);
+      --sh-g:0 4px 20px rgba(34,197,94,0.18);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text-1);min-height:100vh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.5}
+
+    .page{display:none;min-height:100vh;position:relative;z-index:1}
+    .page.active{display:block;animation:fadeUp .3s ease}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+    /* NAV */
+    .nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:62px;background:rgba(9,14,9,.9);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+    .nav-brand{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.3rem;font-weight:800;color:var(--primary-light);cursor:pointer;letter-spacing:-.4px}
+    .nav-brand span{color:var(--text-m);font-weight:400}
+    .nav-links{display:flex;align-items:center;gap:.25rem}
+    .nav-btn{padding:.42rem .82rem;border-radius:8px;font-size:.86rem;font-weight:500;color:var(--text-2);cursor:pointer;transition:var(--tr);border:none;background:none;font-family:'Inter',sans-serif}
+    .nav-btn:hover,.nav-btn.active{color:var(--primary-light);background:var(--primary-glow)}
+    .nav-av{width:32px;height:32px;border-radius:50%;border:2px solid var(--primary);object-fit:cover;cursor:pointer;background:var(--primary-glow);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;color:var(--primary-light);overflow:hidden}
+
+    /* BUTTONS */
+    .btn{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem 1.4rem;border-radius:var(--r-s);font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:var(--tr);font-family:'Inter',sans-serif;text-decoration:none}
+    .btn-p{background:var(--primary);color:#000}
+    .btn-p:hover{background:var(--primary-light);transform:translateY(-1px);box-shadow:var(--sh-g)}
+    .btn-o{background:transparent;color:var(--primary-light);border:1.5px solid var(--border-b)}
+    .btn-o:hover{background:var(--primary-glow);transform:translateY(-1px)}
+    .btn-g{background:rgba(255,255,255,.05);color:var(--text-2)}
+    .btn-g:hover{background:rgba(255,255,255,.09);color:var(--text-1)}
+    .btn-d{background:rgba(248,113,113,.13);color:var(--danger);border:1px solid rgba(248,113,113,.28)}
+    .btn-d:hover{background:rgba(248,113,113,.22)}
+    .btn-sm{padding:.38rem .85rem;font-size:.78rem}
+    .btn-lg{padding:.88rem 1.9rem;font-size:.98rem}
+    .btn:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
+
+    /* FORM */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.4rem;backdrop-filter:blur(10px);transition:var(--tr)}
+    .card:hover{border-color:var(--border-b)}
+    .fg{margin-bottom:1rem}
+    .fl{display:block;font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:.38rem;text-transform:uppercase;letter-spacing:.3px}
+    .fc{width:100%;padding:.72rem .95rem;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:var(--r-s);color:var(--text-1);font-family:'Inter',sans-serif;font-size:.9rem;transition:var(--tr);outline:none}
+    .fc:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)}
+    .fc::placeholder{color:var(--text-m)}
+    textarea.fc{resize:vertical;min-height:78px}
+    select.fc{cursor:pointer}
+    select.fc option{background:var(--bg2)}
+
+    /* STATS */
+    .stats-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:.9rem;margin-bottom:1.8rem}
+    .stat-c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.3rem;text-align:center;transition:var(--tr)}
+    .stat-c:hover{border-color:var(--border-b);transform:translateY(-2px)}
+    .stat-n{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.1rem;font-weight:800;color:var(--primary-light);line-height:1;margin-bottom:.28rem}
+    .stat-l{font-size:.75rem;color:var(--text-m);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+
+    /* AUTH */
+    .auth-wrap{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+    .auth-left{background:linear-gradient(135deg,#091509,#050d05);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem;position:relative;overflow:hidden}
+    .auth-left::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(34,197,94,.11) 0%,transparent 60%)}
+    .auth-left-c{position:relative;z-index:1;text-align:center}
+    .auth-logo{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.4rem;font-weight:800;color:var(--primary-light);margin-bottom:.9rem}
+    .auth-tag{font-size:1.05rem;color:var(--text-2);margin-bottom:2.8rem}
+    .auth-feat{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;margin-bottom:.45rem;background:rgba(34,197,94,.05);border:1px solid var(--border);border-radius:var(--r-s);color:var(--text-2);font-size:.88rem;text-align:left}
+    .auth-right{display:flex;align-items:center;justify-content:center;padding:3rem 2rem}
+    .auth-box{width:100%;max-width:390px}
+    .auth-tabs{display:flex;gap:.28rem;margin-bottom:1.8rem;background:rgba(255,255,255,.03);padding:.28rem;border-radius:var(--r-s)}
+    .auth-tab{flex:1;padding:.58rem;text-align:center;border-radius:8px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--text-m);transition:var(--tr);border:none;background:none;font-family:'Inter',sans-serif}
+    .auth-tab.active{background:var(--primary);color:#000}
+    .auth-div{display:flex;align-items:center;gap:.75rem;margin:1.1rem 0;color:var(--text-m);font-size:.78rem}
+    .auth-div::before,.auth-div::after{content:'';flex:1;height:1px;background:var(--border)}
+    .auth-form{display:none}
+    .auth-form.active{display:block}
+    .forgot-link{display:block;text-align:right;font-size:.8rem;color:var(--primary-light);cursor:pointer;margin-top:.3rem;margin-bottom:.1rem}
+    .forgot-link:hover{text-decoration:underline}
+
+    /* FEED */
+    .filter-bar{display:flex;gap:.38rem;flex-wrap:wrap;padding:0 2rem 1.4rem;margin-top:1.4rem}
+    .flt-btn{padding:.38rem .85rem;border-radius:999px;font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:var(--tr);font-family:'Inter',sans-serif;background:rgba(255,255,255,.04);color:var(--text-m)}
+    .flt-btn.active{background:var(--primary-glow);color:var(--primary-light);border-color:var(--border-b)}
+    .flt-btn:hover{color:var(--primary-light)}
+    .feed-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(296px,1fr));gap:1.1rem;padding:0 2rem 3rem}
+
+    /* POST CARD */
+    .post-c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:var(--tr)}
+    .post-c:hover{border-color:var(--border-b);transform:translateY(-3px);box-shadow:var(--sh)}
+    .post-img{width:100%;height:196px;object-fit:cover;cursor:pointer;display:block}
+    .post-img-ph{width:100%;height:196px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:2.8rem;color:var(--text-m)}
+    .post-body{padding:.95rem}
+    .post-st{display:inline-flex;align-items:center;gap:.28rem;padding:.18rem .65rem;border-radius:999px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:.65rem}
+    .st-pend{background:rgba(251,191,36,.14);color:var(--accent);border:1px solid rgba(251,191,36,.28)}
+    .st-clean{background:rgba(34,197,94,.14);color:var(--primary-light);border:1px solid rgba(34,197,94,.28)}
+    .st-vol{background:rgba(139,92,246,.14);color:#c4b5fd;border:1px solid rgba(139,92,246,.28)}
+    .post-desc{font-size:.86rem;color:var(--text-2);margin-bottom:.65rem;line-height:1.5}
+    .post-loc{font-size:.76rem;color:var(--text-m);margin-bottom:.85rem;display:flex;align-items:center;gap:.3rem}
+    .post-loc a{color:var(--accent2);text-decoration:none}
+    .post-loc a:hover{text-decoration:underline}
+    .post-meta{display:flex;align-items:center;justify-content:space-between;padding-top:.75rem;border-top:1px solid var(--border)}
+    .post-user{display:flex;align-items:center;gap:.45rem}
+    .post-av{width:26px;height:26px;border-radius:50%;object-fit:cover;background:var(--primary-glow);border:1.5px solid var(--border);font-size:.72rem;display:flex;align-items:center;justify-content:center;color:var(--primary-light);font-weight:700;overflow:hidden;flex-shrink:0}
+    .post-uname{font-size:.78rem;font-weight:600;color:var(--text-2)}
+    .post-time{font-size:.72rem;color:var(--text-m)}
+    .pts-badge{background:rgba(251,191,36,.1);color:var(--accent);border:1px solid rgba(251,191,36,.22);padding:.18rem .58rem;border-radius:999px;font-size:.72rem;font-weight:700}
+    .post-acts{padding:.75rem .95rem;border-top:1px solid var(--border);display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+    .ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.7rem}
+    .ba-grid img{width:100%;height:95px;object-fit:cover;border-radius:7px;cursor:pointer}
+    .ba-lbl{font-size:.68rem;color:var(--text-m);text-align:center;margin-top:.18rem}
+
+    /* OSM map */
+    .osm-wrap{position:relative;border-radius:var(--r-s);overflow:hidden;border:1.5px solid var(--border);background:#0a140a}
+    .osm-wrap iframe{display:block;width:100%;height:100%;border:none;filter:invert(.91) hue-rotate(148deg) saturate(1.35) brightness(.82)}
+    .osm-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem;background:#0a140a;z-index:2;transition:opacity .4s}
+    .osm-loading.gone{opacity:0;pointer-events:none}
+
+    /* UPLOAD */
+    .upload-wrap{max-width:660px;margin:0 auto;padding:2rem}
+    .cam-box{background:var(--bg2);border:2px dashed var(--border);border-radius:var(--r);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.9rem;margin-bottom:1.1rem;position:relative;overflow:hidden;cursor:pointer;transition:var(--tr)}
+    .cam-box:hover{border-color:var(--primary)}
+    .loc-panel{border:1.5px solid var(--border);border-radius:var(--r-s);padding:.95rem;margin-bottom:1.1rem;background:rgba(255,255,255,.02)}
+    .loc-title{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-m);margin-bottom:.6rem}
+    .loc-row{display:flex;align-items:center;gap:.55rem;font-size:.86rem;color:var(--text-2)}
+    .loc-dot{width:8px;height:8px;border-radius:50%;background:var(--text-m);flex-shrink:0}
+    .loc-dot.spin{background:var(--primary);animation:blink 1.1s ease infinite}
+    .loc-dot.ok{background:var(--primary)}
+    .loc-dot.err{background:var(--danger)}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.28}}
+
+    /* PROFILE */
+    .prof-hero{background:linear-gradient(135deg,var(--bg2),var(--bg3));border-bottom:1px solid var(--border);padding:2.3rem 2rem;display:flex;align-items:center;gap:1.8rem;flex-wrap:wrap}
+    .prof-av{width:86px;height:86px;border-radius:50%;border:3px solid var(--primary);object-fit:cover;background:var(--bg3);font-size:2.3rem;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .prof-name{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.75rem;font-weight:800}
+    .prof-email{color:var(--text-m);font-size:.88rem;margin-top:.18rem}
+    .prof-tags{display:flex;gap:.45rem;margin-top:.7rem;flex-wrap:wrap}
+    .ptag{padding:.22rem .65rem;border-radius:999px;font-size:.76rem;font-weight:600;background:var(--primary-glow);color:var(--primary-light);border:1px solid var(--border-b)}
+    .prof-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.1rem;padding:1.8rem}
+
+    /* LEADERBOARD */
+    .lb-item{display:flex;align-items:center;gap:.9rem;padding:.85rem 1.1rem;border-radius:var(--r-s);border:1px solid var(--border);background:var(--card);transition:var(--tr);margin-bottom:.55rem}
+    .lb-item:hover{border-color:var(--border-b)}
+    .lb-rank{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;font-weight:800;color:var(--text-m);min-width:1.9rem;text-align:center}
+    .r1{color:#fbbf24}.r2{color:#d1d5db}.r3{color:#cd7c3f}
+    .lb-av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--bg3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;overflow:hidden}
+    .lb-info{flex:1}
+    .lb-name{font-weight:600;font-size:.92rem}
+    .lb-sub{font-size:.76rem;color:var(--text-m)}
+    .lb-pts{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;font-weight:800;color:var(--primary-light)}
+
+    /* ADMIN */
+    .adm-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.9rem;padding:1.8rem}
+    .adm-s{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.4rem}
+    .adm-n{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.4rem;font-weight:800}
+    .adm-l{font-size:.78rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px;margin-top:.28rem}
+    .tbl-wrap{overflow-x:auto;padding:0 1.8rem 1.8rem}
+    .dtbl{width:100%;border-collapse:collapse;font-size:.83rem}
+    .dtbl th{text-align:left;padding:.65rem .75rem;color:var(--text-m);font-size:.71rem;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+    .dtbl td{padding:.72rem .75rem;border-bottom:1px solid rgba(34,197,94,.05);color:var(--text-2);vertical-align:middle}
+    .dtbl tr:hover td{background:rgba(34,197,94,.025)}
+    .thumb{width:44px;height:34px;border-radius:6px;object-fit:cover;cursor:pointer}
+
+    /* MODAL */
+    .overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:1rem;animation:fadeUp .2s ease}
+    .overlay.hidden{display:none}
+    .modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);max-width:540px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+    .mh{padding:1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .mt{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;font-weight:700}
+    .mc{background:none;border:none;color:var(--text-m);font-size:1.25rem;cursor:pointer;padding:.18rem;border-radius:4px;transition:var(--tr)}
+    .mc:hover{color:var(--text-1)}
+    .mb{padding:1.4rem}
+
+    /* IMAGE full */
+    #imgov{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;animation:fadeUp .2s ease}
+    #imgov.hidden{display:none}
+    #imgov img{max-width:95vw;max-height:95vh;border-radius:12px;object-fit:contain;box-shadow:0 0 80px rgba(0,0,0,.8)}
+
+    /* TOAST */
+    #toasts{position:fixed;bottom:1.4rem;right:1.4rem;z-index:9999;display:flex;flex-direction:column;gap:.55rem}
+    .toast{padding:.82rem 1.1rem;border-radius:var(--r-s);font-size:.86rem;font-weight:500;animation:slideUp .28s ease;display:flex;align-items:center;gap:.55rem;backdrop-filter:blur(12px);box-shadow:var(--sh)}
+    @keyframes slideUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+    .t-ok{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.38);color:var(--primary-light)}
+    .t-err{background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.38);color:var(--danger)}
+    .t-inf{background:rgba(56,189,248,.11);border:1px solid rgba(56,189,248,.32);color:var(--accent2)}
+
+    /* MISC */
+    .spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--primary);animation:spin .8s linear infinite;margin:0 auto}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .empty{text-align:center;padding:3.5rem 2rem;color:var(--text-m)}
+    .empty-icon{font-size:2.8rem;margin-bottom:.9rem}
+    .info-box{background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:var(--r-s);padding:.85rem 1.1rem;font-size:.83rem;color:var(--text-2);display:flex;align-items:center;gap:.65rem}
+    .pb{height:6px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:.38rem}
+    .pb-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light));border-radius:999px;transition:width .5s ease}
+    .voucher-c{background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(34,197,94,.07));border:1.5px solid rgba(251,191,36,.28);border-radius:var(--r);padding:1.4rem;text-align:center}
+    .voucher-n{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.9rem;font-weight:800;color:var(--accent)}
+    .container{max-width:1080px;margin:0 auto;padding:0 2rem}
+    .section{padding:4.5rem 2rem}
+    .s-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.9rem;font-weight:800;letter-spacing:-.4px;margin-bottom:.45rem}
+    .s-sub{color:var(--text-2);margin-bottom:2.3rem}
+    .feat-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem}
+    .feat-c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.7rem;transition:var(--tr)}
+    .feat-c:hover{border-color:var(--border-b);transform:translateY(-3px);box-shadow:var(--sh-g)}
+    .feat-ico{font-size:1.9rem;margin-bottom:.9rem}
+    .feat-t{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:.45rem}
+    .feat-d{font-size:.85rem;color:var(--text-2);line-height:1.6}
+    .steps-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:1.4rem}
+    .step{text-align:center;padding:1.4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+    .step-n{width:50px;height:50px;border-radius:50%;background:var(--primary-glow);border:2px solid var(--border-b);display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;font-weight:800;color:var(--primary-light);margin:0 auto .9rem}
+    .step-t{font-weight:700;margin-bottom:.38rem}
+    .step-d{font-size:.83rem;color:var(--text-2);line-height:1.5}
+    .footer{border-top:1px solid var(--border);padding:1.8rem;text-align:center;color:var(--text-m);font-size:.83rem}
+    .footer strong{color:var(--primary-light)}
+    .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem 1.5rem;position:relative;overflow:hidden}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;animation:drift 8s ease-in-out infinite}
+    .orb1{width:480px;height:480px;background:radial-gradient(circle,rgba(34,197,94,.11) 0%,transparent 70%);top:-100px;left:-100px}
+    .orb2{width:380px;height:380px;background:radial-gradient(circle,rgba(251,191,36,.07) 0%,transparent 70%);bottom:-80px;right:-80px;animation-delay:-4s}
+    @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(28px,18px) scale(1.04)}}
+    .hero-badge{display:inline-flex;align-items:center;gap:.45rem;background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.22);padding:.38rem .95rem;border-radius:999px;font-size:.78rem;font-weight:500;color:var(--primary-light);margin-bottom:1.7rem}
+    .hero-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:clamp(2.7rem,5.8vw,4.8rem);font-weight:800;line-height:1.08;letter-spacing:-2px;margin-bottom:1.1rem}
+    .g{color:var(--primary-light)}.gold{color:var(--accent)}
+    .hero-sub{font-size:1.05rem;color:var(--text-2);line-height:1.7;max-width:520px;margin:0 auto 2.3rem}
+    .fab{position:fixed;bottom:1.9rem;right:1.9rem;z-index:200;width:54px;height:54px;border-radius:50%;background:var(--primary);color:#000;display:flex;align-items:center;justify-content:center;font-size:1.35rem;cursor:pointer;border:none;box-shadow:0 4px 18px rgba(34,197,94,.38);transition:var(--tr)}
+    /* Admin login */
+    .admin-login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse at 50% 40%,rgba(251,191,36,.06) 0%,transparent 65%)}
+    .admin-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);padding:.38rem .95rem;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--accent);margin-bottom:1.5rem;letter-spacing:.3px}
+    /* Google button container */
+    .g-btn-wrap{width:100%;overflow:hidden;border-radius:var(--r-s)}
+    .g-btn-wrap > div{width:100%!important}
+    /* OSM static map */
+    .osm-static{width:100%;border-radius:var(--r-s);border:1.5px solid var(--border);position:relative;overflow:hidden;background:#0a140a}
+    .osm-static img{width:100%;height:100%;object-fit:cover;display:block;filter:invert(.88) hue-rotate(148deg) saturate(1.3) brightness(.82)}
+    .osm-pin{position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:2rem;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+    .osm-coords{position:absolute;bottom:6px;left:8px;background:rgba(9,14,9,.82);border:1px solid var(--border-b);border-radius:5px;padding:3px 8px;font-size:.7rem;color:var(--primary-light);backdrop-filter:blur(4px)}
+    .osm-ext{position:absolute;bottom:6px;right:8px;background:rgba(9,14,9,.82);border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:.68rem;color:var(--accent2);text-decoration:none;backdrop-filter:blur(4px)}
+    .osm-ext:hover{border-color:var(--accent2)}
+    /* ── Leaflet map picker (manual location modal only) ── */
+    #manloc-map{width:100%;height:320px;border-radius:var(--r-s);border:1.5px solid var(--border);margin-bottom:.9rem;background:#0a140a;z-index:0}
+    .leaflet-container{background:#0d1a0f;font-family:'Inter',sans-serif}
+    .leaflet-tile{filter:brightness(.82) saturate(.75) hue-rotate(10deg)}
+    .leaflet-popup-content-wrapper{background:var(--bg2);border:1px solid var(--border-b);color:var(--text-1);border-radius:var(--r-s);box-shadow:var(--sh)}
+    .leaflet-popup-tip{background:var(--bg2)}
+    .leaflet-control-zoom a{background:var(--bg2)!important;color:var(--primary-light)!important;border-color:var(--border)!important}
+    .leaflet-control-zoom a:hover{background:var(--bg3)!important}
+    .leaflet-control-attribution{background:rgba(9,14,9,.75)!important;color:var(--text-m)!important;font-size:.62rem!important}
+    .leaflet-control-attribution a{color:var(--accent2)!important}
+    #manloc-search-row{display:flex;gap:.5rem;margin-bottom:.65rem}
+    #manloc-search-row input{flex:1}
+    #manloc-coords-row{display:flex;align-items:center;gap:.6rem;font-size:.8rem;color:var(--text-m);margin-bottom:.8rem;min-height:1.2rem}
+    #manloc-coords-row span{color:var(--primary-light);font-family:monospace;font-size:.82rem}
+    .map-hint{font-size:.76rem;color:var(--text-m);text-align:center;margin-bottom:.6rem}
+    #manloc-confirm-btn:disabled{opacity:.45;cursor:not-allowed}
+    .fab:hover{background:var(--primary-light);transform:scale(1.1)}
+    /* reset page token box */
+    .token-box{background:rgba(34,197,94,.08);border:1.5px solid var(--border-b);border-radius:var(--r-s);padding:.85rem 1rem;font-family:monospace;font-size:.9rem;color:var(--primary-light);word-break:break-all;margin:.75rem 0;cursor:pointer;transition:var(--tr);text-align:center}
+    .token-box:hover{background:rgba(34,197,94,.14)}
+    /* ── VOUCHERS ── */
+    .voucher-page-wrap{max-width:780px;margin:0 auto;padding:1.8rem}
+    .voucher-card-outer{position:relative;margin-bottom:1.4rem;cursor:pointer;transition:transform .22s ease,box-shadow .22s ease}
+    .voucher-card-outer:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.5)}
+    .voucher-card{border-radius:18px;overflow:hidden;display:flex;min-height:148px;position:relative}
+    .vc-left{width:72px;flex-shrink:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:mixed;font-size:.68rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.6);position:relative}
+    .vc-left::after{content:'';position:absolute;right:0;top:12%;bottom:12%;width:1px;border-right:2px dashed rgba(255,255,255,.25)}
+    .vc-notch{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--bg);right:-10px;z-index:2}
+    .vc-notch.top{top:-10px}
+    .vc-notch.bot{bottom:-10px}
+    .vc-body{flex:1;padding:1.2rem 1.4rem;display:flex;flex-direction:column;justify-content:space-between}
+    .vc-partner{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+    .vc-partner-logo{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;background:rgba(255,255,255,.12)}
+    .vc-partner-name{font-weight:800;font-size:1rem;color:#fff}
+    .vc-partner-cat{font-size:.72rem;color:rgba(255,255,255,.6);margin-top:.05rem}
+    .vc-title{font-size:1.3rem;font-weight:800;color:#fff;line-height:1.2;margin-bottom:.3rem}
+    .vc-desc{font-size:.78rem;color:rgba(255,255,255,.7);line-height:1.4}
+    .vc-footer{display:flex;align-items:center;justify-content:space-between;margin-top:.85rem;flex-wrap:wrap;gap:.5rem}
+    .vc-code-wrap{background:rgba(0,0,0,.25);border:1.5px dashed rgba(255,255,255,.35);border-radius:8px;padding:.38rem .8rem;display:flex;align-items:center;gap:.5rem}
+    .vc-code-lbl{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.55)}
+    .vc-code{font-family:monospace;font-size:1rem;font-weight:800;color:#fff;letter-spacing:2px}
+    .vc-copy-btn{background:rgba(255,255,255,.15);border:none;border-radius:5px;color:#fff;cursor:pointer;padding:.2rem .5rem;font-size:.7rem;font-weight:700;transition:var(--tr)}
+    .vc-copy-btn:hover{background:rgba(255,255,255,.28)}
+    .vc-expiry{font-size:.72rem;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:.3rem}
+    .vc-value-badge{position:absolute;top:1rem;right:1.1rem;background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.3);border-radius:999px;padding:.25rem .75rem;font-size:.8rem;font-weight:800;color:#fff}
+    .vc-used{opacity:.45;filter:grayscale(.8)}
+    .vc-used-stamp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:none}
+    .vc-used-stamp span{transform:rotate(-22deg);font-size:1.8rem;font-weight:900;color:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.2);padding:.3rem 1rem;border-radius:8px;letter-spacing:3px;text-transform:uppercase;white-space:nowrap}
+    .voucher-empty{text-align:center;padding:4rem 2rem}
+    .voucher-empty-icon{font-size:4rem;margin-bottom:1rem}
+    .vc-how{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.2rem 1.4rem;margin-bottom:1.4rem}
+    .vc-how-title{font-weight:700;font-size:.95rem;margin-bottom:.75rem;color:var(--text-1)}
+    .vc-how-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem}
+    .vc-how-step{text-align:center;padding:.75rem;background:rgba(255,255,255,.03);border-radius:var(--r-s)}
+    .vc-how-step-n{font-size:1.5rem;margin-bottom:.3rem}
+    .vc-how-step-t{font-size:.78rem;font-weight:600;color:var(--text-2)}
+    .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:rgba(9,14,9,.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:.5rem 0 max(.5rem, env(safe-area-inset-bottom));height:calc(60px + max(0px, env(safe-area-inset-bottom)))}
+    .bottom-nav-inner{display:flex;align-items:center;justify-content:space-around;height:52px}
+    .bnav-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .6rem;border-radius:10px;border:none;background:none;cursor:pointer;color:var(--text-m);transition:var(--tr);min-width:52px;font-family:'Inter',sans-serif}
+    .bnav-btn.active{color:var(--primary-light)}
+    .bnav-btn.active .bnav-icon{background:var(--primary-glow)}
+    .bnav-icon{font-size:1.3rem;width:36px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;transition:var(--tr)}
+    .bnav-lbl{font-size:.62rem;font-weight:600;letter-spacing:.2px}
+    /* FAB for mobile */
+    .fab-mobile{display:none;position:fixed;bottom:calc(68px + max(0px,env(safe-area-inset-bottom)));right:1.2rem;z-index:201;width:52px;height:52px;border-radius:50%;background:var(--primary);color:#000;border:none;cursor:pointer;font-size:1.4rem;box-shadow:0 4px 20px rgba(34,197,94,.45);transition:var(--tr);align-items:center;justify-content:center}
+    .fab-mobile:hover{background:var(--primary-light);transform:scale(1.08)}
+    /* Safe area padding for pages on mobile */
+    .page-pad-bottom{padding-bottom:calc(72px + max(0px,env(safe-area-inset-bottom)))}
+
+    /* ── ADMIN MAP BUTTON — clickable location in table ── */
+    .loc-map-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .55rem;border-radius:6px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);color:var(--accent2);font-size:.72rem;font-weight:600;cursor:pointer;transition:var(--tr);white-space:nowrap;text-decoration:none}
+    .loc-map-btn:hover{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.45);transform:translateY(-1px)}
+    .loc-map-btn svg{flex-shrink:0}
+
+    /* ── ENHANCED MAP MODAL ── */
+    .map-modal-inner{max-width:720px}
+    .map-action-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+    .map-action-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:var(--r-s);font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:var(--tr);font-family:'Inter',sans-serif;text-decoration:none}
+    .map-act-osm{background:rgba(34,197,94,.12);color:var(--primary-light);border:1px solid rgba(34,197,94,.3)}
+    .map-act-osm:hover{background:rgba(34,197,94,.22)}
+    .map-act-dir{background:rgba(56,189,248,.12);color:var(--accent2);border:1px solid rgba(56,189,248,.3)}
+    .map-act-dir:hover{background:rgba(56,189,248,.22)}
+    .map-act-gmaps{background:rgba(251,191,36,.1);color:var(--accent);border:1px solid rgba(251,191,36,.28)}
+    .map-act-gmaps:hover{background:rgba(251,191,36,.2)}
+    .map-coords-badge{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;background:rgba(34,197,94,.08);border:1px solid var(--border-b);border-radius:999px;font-family:monospace;font-size:.75rem;color:var(--primary-light);margin-top:.5rem}
+
+    /* ── UI POLISH ── */
+    /* Smoother card hover */
+    .post-c{transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
+    /* Better scrollbar */
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:var(--bg2)}
+    ::-webkit-scrollbar-thumb{background:var(--border-b);border-radius:999px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+    /* Input focus ring */
+    .fc:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+    /* Better table on mobile — card view */
+    @media(max-width:768px){
+      .auth-wrap{grid-template-columns:1fr}
+      .auth-left{display:none}
+      .nav{padding:0 1rem}
+      .nav-links .nav-btn:not(.nav-logout){display:none}      .feed-g,.filter-bar{padding-left:1rem;padding-right:1rem}
+      .upload-wrap{padding:1.4rem 1rem}
+      .prof-g,.adm-g{padding:1rem}
+      .tbl-wrap{padding:0 .5rem 1rem}
+      /* Hide desktop nav, show bottom nav */
+      .bottom-nav{display:block}
+      .fab-mobile{display:flex}
+      .fab{display:none}
+      /* Table becomes card-like on mobile */
+      .dtbl thead{display:none}
+      .dtbl tr{display:block;background:var(--card);border:1px solid var(--border);border-radius:var(--r-s);margin-bottom:.75rem;padding:.75rem}
+      .dtbl td{display:flex;align-items:center;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid rgba(34,197,94,.05);font-size:.82rem}
+      .dtbl td:last-child{border-bottom:none;padding-top:.5rem}
+      .dtbl td::before{content:attr(data-label);font-size:.7rem;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px;margin-right:.75rem;flex-shrink:0}
+      /* Improve feed on mobile */
+      .feed-g{grid-template-columns:1fr;gap:.75rem}
+      .stats-g{grid-template-columns:1fr 1fr}
+      /* Bottom padding for bottom nav */
+      #page-dashboard .feed-g,#page-leaderboard,#page-admin .tbl-wrap{padding-bottom:80px}
+    }
+    @media(max-width:480px){
+      .stats-g{grid-template-columns:1fr 1fr;gap:.6rem}
+      .stat-n{font-size:1.7rem}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Firebase initialising screen -->
+<div id="fb-loading" style="position:fixed;inset:0;z-index:99999;background:#090e09;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem">
+  <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:2rem;font-weight:800;color:#4ade80">🌿 CleanCity</div>
+  <div style="width:40px;height:40px;border-radius:50%;border:3px solid rgba(34,197,94,.2);border-top-color:#22c55e;animation:spin .8s linear infinite"></div>
+  <div style="font-size:.85rem;color:#5a6e5a" id="fb-loading-msg">Connecting to Firebase…</div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- image fullscreen -->
+<div id="imgov" class="hidden" onclick="closeImg()"><img id="imgov-img" src="" alt=""></div>
+
+<!-- ── CREDIT MODAL ── -->
+<div class="overlay hidden" id="credit-modal">
+  <div class="modal">
+    <div class="mh"><div class="mt">💰 Award Credits</div><button class="mc" onclick="closeModal('credit-modal')">✕</button></div>
+    <div class="mb">
+      <p style="color:var(--text-2);margin-bottom:1.1rem;font-size:.88rem">Award credits to the reporter and optionally the volunteer.</p>
+      <div class="fg"><label class="fl">Reporter Credits</label><input class="fc" type="number" id="cr-amt" value="10" min="1" max="100"></div>
+      <div class="fg"><label class="fl">Volunteer Credits <span style="color:var(--text-m);font-weight:400">(0 = none)</span></label><input class="fc" type="number" id="cr-vol" value="5" min="0" max="50"></div>
+      <input type="hidden" id="cr-pid">
+      <button class="btn btn-p" style="width:100%" onclick="confirmCredit()">✅ Award &amp; Mark Cleaned</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAP MODAL (OpenStreetMap + directions) ── -->
+<div class="overlay hidden" id="map-modal">
+  <div class="modal map-modal-inner">
+    <div class="mh">
+      <div>
+        <div class="mt" id="map-modal-title">📍 Report Location</div>
+        <div class="map-coords-badge" id="map-coords-badge" style="display:none">
+          <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#22c55e"/></svg>
+          <span id="map-coords-lbl"></span>
+        </div>
+      </div>
+      <button class="mc" onclick="closeMapModal()">✕</button>
+    </div>
+    <div class="mb" style="padding:1rem">
+      <div class="osm-static" style="height:340px" id="map-static-wrap">
+        <img id="map-static-img" src="" alt="Map" onerror="this.src=''" style="width:100%;height:100%;object-fit:cover">
+        <div class="osm-pin">📍</div>
+        <div class="osm-coords" id="map-coords-display"></div>
+      </div>
+      <!-- Address -->
+      <div style="margin-top:.75rem;font-size:.88rem;color:var(--text-2);font-weight:500" id="map-addr-line">
+        <span id="map-addr-txt"></span>
+      </div>
+      <!-- Action buttons -->
+      <div class="map-action-bar">
+        <a class="map-action-btn map-act-osm" id="map-osm-link" href="#" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          View on OpenStreetMap
+        </a>
+        <a class="map-action-btn map-act-dir" id="map-osm-dir-link" href="#" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          Get Directions (OSM)
+        </a>
+        <a class="map-action-btn map-act-gmaps" id="map-gmaps-link" href="#" target="_blank">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Open in Google Maps
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── LOCATION CHOICE MODAL ── -->
+<div class="overlay hidden" id="loc-modal">
+  <div class="modal" style="max-width:410px">
+    <div class="mh"><div class="mt">📍 Add Location?</div><button class="mc" onclick="resolveLocChoice('skip')">✕</button></div>
+    <div class="mb">
+      <p style="color:var(--text-2);margin-bottom:1.1rem;font-size:.88rem">Tag your location to help admins verify and dispatch cleanup teams.</p>
+      <button class="btn btn-o" style="width:100%;justify-content:flex-start;gap:1rem;margin-bottom:.6rem;padding:1rem" onclick="resolveLocChoice('gps')">
+        <span style="font-size:1.8rem">📍</span>
+        <div style="text-align:left"><div style="font-weight:700">Use My GPS Location</div><div style="font-size:.78rem;color:var(--text-m)">Auto-detect &amp; show on map</div></div>
+      </button>
+      <button class="btn btn-g" style="width:100%;justify-content:flex-start;gap:1rem;margin-bottom:.6rem;padding:1rem" onclick="resolveLocChoice('manual')">
+        <span style="font-size:1.8rem">✏️</span>
+        <div style="text-align:left"><div style="font-weight:700">Enter Manually</div><div style="font-size:.78rem;color:var(--text-m)">Type address or landmark</div></div>
+      </button>
+      <button style="width:100%;padding:.65rem;background:none;border:1px solid var(--border);border-radius:var(--r-s);color:var(--text-m);cursor:pointer;font-family:'Inter',sans-serif;transition:var(--tr)" onclick="resolveLocChoice('skip')">Skip — no location</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MANUAL LOCATION MODAL — Leaflet interactive map ── -->
+<div class="overlay hidden" id="manloc-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="mh">
+      <div class="mt">📍 Pick Location on Map</div>
+      <button class="mc" onclick="closeManlocModal()">✕</button>
+    </div>
+    <div class="mb" style="padding:1rem 1.2rem 1.2rem">
+
+      <!-- Search bar -->
+      <div id="manloc-search-row">
+        <input class="fc" type="text" id="manloc-search" placeholder="Search a place e.g. Anna Nagar, Chennai…" onkeydown="if(event.key==='Enter')searchMapPlace()">
+        <button class="btn btn-p btn-sm" onclick="searchMapPlace()">🔍 Search</button>
+      </div>
+
+      <!-- Hint -->
+      <div class="map-hint">🖱️ Click anywhere on the map to drop a pin at that exact spot</div>
+
+      <!-- Leaflet map container -->
+      <div id="manloc-map"></div>
+
+      <!-- Coords display -->
+      <div id="manloc-coords-row">
+        <span id="manloc-lat-lng">No pin placed yet — click on the map or search above</span>
+      </div>
+
+      <!-- Address line if reverse-geocoded -->
+      <div id="manloc-addr-line" style="font-size:.8rem;color:var(--text-2);margin-bottom:.75rem;display:none">
+        📍 <span id="manloc-addr-txt"></span>
+      </div>
+
+      <button class="btn btn-p" style="width:100%" id="manloc-confirm-btn" onclick="confirmManualLoc()" disabled>
+        ✅ Use This Location
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── FORGOT PASSWORD MODAL ── -->
+<div class="overlay hidden" id="forgot-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="mh"><div class="mt">🔑 Forgot Password</div><button class="mc" onclick="closeModal('forgot-modal')">✕</button></div>
+    <div class="mb" id="forgot-body">
+      <p style="color:var(--text-2);margin-bottom:1.1rem;font-size:.88rem">Enter your registered email and we'll send a reset link.</p>
+      <div class="fg"><label class="fl">Your Email</label><input class="fc" type="email" id="forgot-email" placeholder="you@gmail.com" onkeydown="if(event.key==='Enter')sendReset()"></div>
+      <button class="btn btn-p" style="width:100%" id="forgot-btn" onclick="sendReset()">📧 Send Reset Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ ADMIN LOGIN ════════════════ -->
+<div id="page-admin-login" class="page">
+  <div class="admin-login-wrap">
+    <div style="max-width:380px;width:100%">
+      <div style="text-align:center;margin-bottom:2rem">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:2rem;font-weight:800;color:var(--primary-light)">🌿 CleanCity</div>
+        <div class="admin-badge" style="margin-top:1rem">🛡️ ADMINISTRATOR LOGIN</div>
+        <p style="color:var(--text-m);font-size:.86rem">This portal is restricted to authorised city administrators only.</p>
+      </div>
+      <div class="card">
+        <div class="fg">
+          <label class="fl">Admin Email</label>
+          <input class="fc" type="email" id="adm-email" placeholder="admin@cleancity.com"
+            value="admin@cleancity.com" autocomplete="email"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('adm-pass').focus()}">
+          <div style="font-size:.75rem;color:var(--text-m);margin-top:.3rem">Must be <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="3150555c585f71525d54505f525845481f525e5c">[email&#160;protected]</a></div>
+        </div>
+        <div class="fg">
+          <label class="fl">Password</label>
+          <input class="fc" type="password" id="adm-pass" placeholder="Admin password"
+            autocomplete="current-password"
+            onkeydown="if(event.key==='Enter')doAdminLogin()">
+        </div>
+        <button class="btn btn-p" style="width:100%;margin-top:.3rem;background:var(--accent);color:#000" onclick="doAdminLogin()">🛡️ Sign In as Admin</button>
+        <div style="text-align:center;margin-top:1.2rem">
+          <span style="font-size:.82rem;color:var(--text-m);cursor:pointer" onclick="goTo('auth')">← Back to User Login</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:1.2rem;font-size:.78rem;color:var(--text-m)">
+        Not an admin? <span style="color:var(--primary-light);cursor:pointer" onclick="goTo('auth')">Sign in as a citizen →</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LANDING ════════════════ -->
+<div id="page-landing" class="page active">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('landing')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="scrollTo2('features')">Features</button>
+      <button class="nav-btn" onclick="scrollTo2('how')">How it Works</button>
+      <button class="btn btn-o btn-sm" onclick="goTo('auth')">Sign In</button>
+      <button class="btn btn-p btn-sm" onclick="goTo('auth')">Get Started</button>
+    </div>
+  </nav>
+  <section class="hero">
+    <div class="orb orb1"></div><div class="orb orb2"></div>
+    <div class="hero-badge">🏆 Earn rewards for a cleaner city</div>
+    <h1 class="hero-title">Report Garbage.<br><span class="g">Earn Credits.</span><br><span class="gold">Win Vouchers.</span></h1>
+    <p class="hero-sub">CleanCity empowers citizens to report garbage sites, volunteer to clean them, and earn real rewards — making cities cleaner, one photo at a time.</p>
+    <div style="display:flex;gap:.9rem;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-p btn-lg" onclick="goTo('auth')">📷 Start Reporting</button>
+      <button class="btn btn-o btn-lg" onclick="scrollTo2('how')">How it Works</button>
+    </div>
+  </section>
+  <section class="section" id="features">
+    <div class="container">
+      <h2 class="s-title">Everything you need to <span class="g">clean your city</span></h2>
+      <p class="s-sub">A complete platform for civic waste management and citizen engagement.</p>
+      <div class="feat-g">
+        <div class="feat-c"><div class="feat-ico">📸</div><div class="feat-t">Photo Reports</div><div class="feat-d">Capture garbage sites. GPS-tagged photos get verified by admins and cleanup teams dispatched.</div></div>
+        <div class="feat-c"><div class="feat-ico">🗺️</div><div class="feat-t">Live OpenStreetMap</div><div class="feat-d">Every report is pinned on a real OpenStreetMap — see exactly where garbage sites are in your city.</div></div>
+        <div class="feat-c"><div class="feat-ico">🤝</div><div class="feat-t">Volunteer System</div><div class="feat-d">Sign up to clean any site. Upload a before/after photo to earn bonus volunteer credits.</div></div>
+        <div class="feat-c"><div class="feat-ico">🏆</div><div class="feat-t">Credits &amp; Vouchers</div><div class="feat-d">Earn credits for every verified report. 40 credits/month = 1 real-world voucher.</div></div>
+        <div class="feat-c"><div class="feat-ico">🔑</div><div class="feat-t">Email Password Reset</div><div class="feat-d">Forgot your password? Get a secure reset link sent straight to your registered email via EmailJS.</div></div>
+        <div class="feat-c"><div class="feat-ico">🥇</div><div class="feat-t">Leaderboard</div><div class="feat-d">See who's making the biggest impact. Compete for the top volunteer spot each month.</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="how" style="background:linear-gradient(180deg,transparent,rgba(34,197,94,.03))">
+    <div class="container">
+      <h2 class="s-title">How it <span class="g">works</span></h2>
+      <p class="s-sub">Four simple steps to a cleaner city.</p>
+      <div class="steps-g">
+        <div class="step"><div class="step-n">1</div><div class="step-t">Sign Up</div><div class="step-d">Create your account with a real email address. You'll use it for password resets.</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-t">Report</div><div class="step-d">Take a photo, tag your GPS location. Cleaned reports auto-remove after 7 days.</div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-t">Verify &amp; Earn</div><div class="step-d">Admins verify your report and award credits. Volunteer to earn extra!</div></div>
+        <div class="step"><div class="step-n">4</div><div class="step-t">Redeem</div><div class="step-d">Exchange monthly credits for real vouchers at partner stores.</div></div>
+      </div>
+    </div>
+  </section>
+  <footer class="footer"><strong>🌿 CleanCity</strong> — Maps by <strong>OpenStreetMap</strong> · Emails by <strong>EmailJS</strong> · Made with ♥ for civic good</footer>
+</div>
+
+<!-- ════════════════ AUTH ════════════════ -->
+<div id="page-auth" class="page">
+  <div class="auth-wrap">
+    <div class="auth-left">
+      <div class="auth-left-c">
+        <div class="auth-logo">🌿 CleanCity</div>
+        <div class="auth-tag">Join thousands making cities cleaner.</div>
+        <div>
+          <div class="auth-feat"><span style="font-size:1.25rem">📸</span> Report garbage sites near you</div>
+          <div class="auth-feat"><span style="font-size:1.25rem">🗺️</span> Live OpenStreetMap of all reports</div>
+          <div class="auth-feat"><span style="font-size:1.25rem">🤝</span> Volunteer to clean &amp; earn extra</div>
+          <div class="auth-feat"><span style="font-size:1.25rem">🔑</span> Email-based password reset</div>
+        </div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-box">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;font-weight:800;margin-bottom:1.4rem;cursor:pointer" onclick="goTo('landing')">← <span style="color:var(--primary-light)">CleanCity</span></div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+          <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+        </div>
+        <!-- LOGIN -->
+        <div class="auth-form active" id="form-login">
+          <div class="fg"><label class="fl">Email</label><input class="fc" type="email" id="li-email" placeholder="you@gmail.com" autocomplete="email"></div>
+          <div class="fg">
+            <label class="fl">Password</label>
+            <input class="fc" type="password" id="li-pass" placeholder="Your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+            <span class="forgot-link" onclick="openForgot()">Forgot password?</span>
+          </div>
+          <button class="btn btn-p" style="width:100%;margin-top:.4rem" onclick="doLogin()">Sign In →</button>
+          <div class="auth-div">or continue with Google</div>
+          <div class="g-btn-wrap" id="g_id_signin"></div>
+          <div class="auth-div">or try demo</div>
+          <div style="display:flex;gap:.45rem">
+            <button class="btn btn-g" style="flex:1;font-size:.78rem" onclick="demoLogin('user')">👤 User Demo</button>
+          </div>
+          <div style="text-align:center;margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+            <span style="font-size:.8rem;color:var(--text-m)">Are you an admin? </span>
+            <span style="font-size:.8rem;color:var(--accent);cursor:pointer;font-weight:600" onclick="goTo('admin-login')">Admin Portal →</span>
+          </div>
+        </div>
+        <!-- SIGNUP -->
+        <div class="auth-form" id="form-signup">
+          <div class="fg"><label class="fl">Full Name</label><input class="fc" type="text" id="su-name" placeholder="Your full name"></div>
+          <div class="fg"><label class="fl">Email</label><input class="fc" type="email" id="su-email" placeholder="you@gmail.com"></div>
+          <div class="fg"><label class="fl">Password</label><input class="fc" type="password" id="su-pass" placeholder="Min. 6 characters" onkeydown="if(event.key==='Enter')doSignup()"></div>
+          <div class="info-box" style="margin-bottom:.9rem;font-size:.8rem"><span>ℹ️</span><span>Use your real email — needed for password resets. <strong><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="f091949d999eb0939c95919e93998489de939f9d">[email&#160;protected]</a></strong> is reserved.</span></div>
+          <button class="btn btn-p" style="width:100%;margin-top:.3rem" onclick="doSignup()">Create Account →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ RESET PASSWORD PAGE ════════════════ -->
+<div id="page-reset" class="page">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem">
+    <div style="max-width:400px;width:100%">
+      <div style="text-align:center;margin-bottom:1.8rem">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.9rem;font-weight:800;color:var(--primary-light)">🔑 Reset Password</div>
+        <p style="color:var(--text-m);margin-top:.4rem;font-size:.88rem">Enter the token from your email and choose a new password.</p>
+      </div>
+      <div class="card">
+        <div class="fg"><label class="fl">Reset Token</label><input class="fc" type="text" id="reset-token" placeholder="Paste your token here"></div>
+        <div class="fg"><label class="fl">New Password</label><input class="fc" type="password" id="reset-pass1" placeholder="Min. 6 characters"></div>
+        <div class="fg"><label class="fl">Confirm Password</label><input class="fc" type="password" id="reset-pass2" placeholder="Repeat new password" onkeydown="if(event.key==='Enter')doReset()"></div>
+        <button class="btn btn-p" style="width:100%" onclick="doReset()">✅ Reset Password</button>
+        <div style="text-align:center;margin-top:1rem"><span style="font-size:.83rem;color:var(--text-m);cursor:pointer" onclick="goTo('auth')">← Back to Sign In</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ PROFILE SETUP ════════════════ -->
+<div id="page-setup" class="page">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem">
+    <div style="max-width:490px;width:100%">
+      <div style="text-align:center;margin-bottom:1.8rem">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.9rem;font-weight:800;color:var(--primary-light)">🌿 CleanCity</div>
+        <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;font-weight:700;margin-top:.9rem">Complete your profile</h2>
+        <p style="color:var(--text-m);margin-top:.28rem;font-size:.88rem">A few details to personalise your experience.</p>
+      </div>
+      <div class="card">
+        <div style="text-align:center;margin-bottom:1.4rem">
+          <div id="setup-av" style="width:78px;height:78px;border-radius:50%;background:var(--bg3);border:3px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:1.9rem;margin:0 auto .7rem;cursor:pointer;overflow:hidden" onclick="document.getElementById('setup-file').click()">👤</div>
+          <input type="file" id="setup-file" accept="image/*" style="display:none" onchange="previewAv(event)">
+          <button class="btn btn-g btn-sm" onclick="document.getElementById('setup-file').click()">📷 Upload Photo</button>
+        </div>
+        <div class="fg"><label class="fl">Full Name *</label><input class="fc" type="text" id="s-name" placeholder="Your name"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="fg"><label class="fl">Age *</label><input class="fc" type="number" id="s-age" placeholder="25" min="10" max="120"></div>
+          <div class="fg"><label class="fl">Gender *</label><select class="fc" id="s-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+        </div>
+        <div class="fg"><label class="fl">Address / Neighbourhood *</label><input class="fc" type="text" id="s-addr" placeholder="e.g. Anna Nagar, Chennai"></div>
+        <div class="fg"><label class="fl">Bio <span style="color:var(--text-m);font-weight:400">(optional)</span></label><textarea class="fc" id="s-bio" placeholder="Why do you care about your city?"></textarea></div>
+        <button class="btn btn-p" style="width:100%" onclick="saveSetup()">Continue to Dashboard →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ DASHBOARD ════════════════ -->
+<div id="page-dashboard" class="page">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('dashboard')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="goTo('dashboard')">Feed</button>
+      <button class="nav-btn" onclick="goTo('leaderboard')">🏆 Leaderboard</button>
+      <button class="nav-btn" onclick="goTo('profile')">Profile</button>
+      <div id="nav-av" style="cursor:pointer" onclick="goTo('profile')"></div>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+  <div style="padding:1.8rem 2rem 0">
+    <div class="stats-g" id="dash-stats"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.9rem;margin-bottom:.4rem">
+      <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.35rem;font-weight:800">🗑️ City Reports <span style="font-size:.72rem;color:var(--text-m);font-weight:400">(active — cleaned posts removed after 7 days)</span></h2>
+      <button class="btn btn-p btn-sm" onclick="goTo('upload')">📷 Report Garbage</button>
+    </div>
+  </div>
+  <div class="filter-bar" id="feed-filters">
+    <button class="flt-btn active" data-f="all">All</button>
+    <button class="flt-btn" data-f="pending">⏳ Pending</button>
+    <button class="flt-btn" data-f="cleaned">✅ Cleaned</button>
+    <button class="flt-btn" data-f="mine">👤 Mine</button>
+    <button class="flt-btn" data-f="vol">🤝 Volunteering</button>
+  </div>
+  <div class="feed-g page-pad-bottom" id="feed-grid"></div>
+  <button class="fab" onclick="goTo('upload')" title="Report garbage">📷</button>
+  <!-- Mobile bottom nav -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn active" onclick="goTo('dashboard')">
+        <div class="bnav-icon">🏠</div><span class="bnav-lbl">Feed</span>
+      </button>
+      <button class="bnav-btn" onclick="goTo('leaderboard')">
+        <div class="bnav-icon">🏆</div><span class="bnav-lbl">Leaders</span>
+      </button>
+      <button class="bnav-btn" onclick="goTo('upload')" style="position:relative;top:-4px">
+        <div class="bnav-icon" style="background:var(--primary);color:#000;border-radius:50%;width:44px;height:44px;font-size:1.5rem;margin-bottom:.1rem">📷</div>
+        <span class="bnav-lbl" style="color:var(--primary-light)">Report</span>
+      </button>
+      <button class="bnav-btn" onclick="goTo('vouchers')">
+        <div class="bnav-icon">🎫</div><span class="bnav-lbl">Vouchers</span>
+      </button>
+      <button class="bnav-btn" onclick="goTo('profile')">
+        <div class="bnav-icon">👤</div><span class="bnav-lbl">Profile</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ════════════════ UPLOAD ════════════════ -->
+<div id="page-upload" class="page">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('dashboard')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="goTo('dashboard')">← Back</button>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+  <div class="upload-wrap">
+    <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.55rem;font-weight:800;margin-bottom:.28rem">📷 Report a Garbage Site</h2>
+    <p style="color:var(--text-m);margin-bottom:1.4rem;font-size:.88rem">Photo + location helps admins verify &amp; dispatch cleanup teams.</p>
+    <div class="cam-box" id="cam-box" onclick="triggerFile()">
+      <video id="cam-vid" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+      <canvas id="cam-cvs" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></canvas>
+      <div id="cam-ph" style="text-align:center">
+        <div style="font-size:2.8rem">📸</div>
+        <div style="color:var(--text-m);font-size:.88rem;margin-top:.5rem">Click to upload a photo</div>
+      </div>
+    </div>
+    <!-- File input for gallery uploads -->
+    <input type="file" id="up-file" accept="image/*" style="display:none" onchange="onFileChosen(event)">
+    <!-- Mobile camera input — opens native camera app directly, most reliable on mobile -->
+    <input type="file" id="up-cam-file" accept="image/*" capture="environment" style="display:none" onchange="onFileChosen(event)">
+    <div style="display:flex;gap:.55rem;margin-bottom:1.4rem;flex-wrap:wrap">
+      <button class="btn btn-p btn-sm" onclick="openCamera()">📷 Take Photo</button>
+      <button class="btn btn-g btn-sm" onclick="document.getElementById('up-file').click()">🖼️ Upload from Gallery</button>
+      <button class="btn btn-g btn-sm" id="cap-btn" style="display:none" onclick="capPhoto()">✅ Capture</button>
+      <button class="btn btn-g btn-sm" id="retake-btn" style="display:none" onclick="retake()">🔄 Retake</button>
+    </div>
+    <!-- Location panel -->
+    <div class="loc-panel">
+      <div class="loc-title">📍 Location</div>
+      <div class="loc-row"><span class="loc-dot" id="loc-dot"></span><span id="loc-txt">No location — will ask after photo</span></div>
+      <div id="up-map-wrap" style="display:none;margin-top:.75rem">
+        <div class="osm-static" style="height:200px">
+          <img id="up-map-img" src="" alt="Map" style="width:100%;height:100%;object-fit:cover">
+          <div class="osm-pin">📍</div>
+          <div class="osm-coords" id="up-map-coords"></div>
+          <a class="osm-ext" id="up-map-link" href="#" target="_blank">Open in OSM ↗</a>
+        </div>
+      </div>
+      <div id="manloc-display" style="display:none;margin-top:.6rem;font-size:.83rem;color:var(--text-2)">
+        📍 <span id="manloc-txt"></span>
+        <button class="btn btn-g btn-sm" style="margin-left:.5rem" onclick="changeLocation()">Change</button>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Description <span style="color:var(--text-m);font-weight:400">(optional)</span></label><textarea class="fc" id="up-desc" placeholder="Describe the garbage — size, type, urgency…"></textarea></div>
+    <button class="btn btn-p" style="width:100%" id="submit-btn" onclick="submitReport()" disabled>📤 Submit Report</button>
+  </div>
+</div>
+
+<!-- ════════════════ PROFILE ════════════════ -->
+<div id="page-profile" class="page">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('dashboard')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="goTo('dashboard')">Feed</button>
+      <button class="nav-btn" onclick="goTo('leaderboard')">🏆</button>
+      <button class="nav-btn active">Profile</button>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+  <div class="prof-hero">
+    <div class="prof-av" id="prof-av"></div>
+    <div>
+      <div class="prof-name" id="prof-name">—</div>
+      <div class="prof-email" id="prof-email">—</div>
+      <div class="prof-tags" id="prof-tags"></div>
+    </div>
+  </div>
+  <div class="prof-g">
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:1.1rem">📋 Details</div>
+      <div style="display:grid;gap:.75rem">
+        <div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Age</div><div id="prof-age" style="color:var(--text-2)">—</div></div>
+        <div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Gender</div><div id="prof-gender" style="color:var(--text-2)">—</div></div>
+        <div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Neighbourhood</div><div id="prof-addr" style="color:var(--text-2)">—</div></div>
+        <div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Bio</div><div id="prof-bio" style="color:var(--text-2);font-size:.88rem;line-height:1.5">—</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:.9rem">
+        <div style="font-weight:700;margin-bottom:.9rem">🏆 Credits</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:.9rem">
+          <div style="text-align:center"><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.95rem;font-weight:800;color:var(--primary-light)" id="prof-credits">0</div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">All-time</div></div>
+          <div style="text-align:center"><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.95rem;font-weight:800;color:var(--accent)" id="prof-monthly">0</div><div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">This Month</div></div>
+        </div>
+        <div style="font-size:.78rem;color:var(--text-m);margin-bottom:.38rem">Monthly progress to voucher</div>
+        <div class="pb"><div class="pb-fill" id="prof-pb" style="width:0%"></div></div>
+        <div style="font-size:.72rem;color:var(--text-m);margin-top:.28rem" id="prof-pb-lbl">0/40</div>
+      </div>
+      <div class="voucher-c"><div class="voucher-n" id="prof-vouchers">0</div><div style="color:var(--text-2);font-size:.88rem;margin-top:.28rem">🎫 Vouchers Earned</div><div style="font-size:.75rem;color:var(--text-m);margin-top:.4rem">Every 40 monthly credits = 1 voucher</div>
+        <button class="btn btn-p btn-sm" style="margin-top:1rem;width:100%" onclick="goTo('vouchers')">🎫 View My Vouchers →</button>
+      </div>
+    </div>
+    <div class="card"><div style="font-weight:700;margin-bottom:.9rem">📊 Activity</div><div id="prof-act"></div></div>
+  </div>
+  <!-- Mobile bottom nav -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn" onclick="goTo('dashboard')"><div class="bnav-icon">🏠</div><span class="bnav-lbl">Feed</span></button>
+      <button class="bnav-btn" onclick="goTo('leaderboard')"><div class="bnav-icon">🏆</div><span class="bnav-lbl">Leaders</span></button>
+      <button class="bnav-btn" onclick="goTo('upload')" style="position:relative;top:-4px"><div class="bnav-icon" style="background:var(--primary);color:#000;border-radius:50%;width:44px;height:44px;font-size:1.5rem;margin-bottom:.1rem">📷</div><span class="bnav-lbl" style="color:var(--primary-light)">Report</span></button>
+      <button class="bnav-btn active" onclick="goTo('profile')"><div class="bnav-icon">👤</div><span class="bnav-lbl">Profile</span></button>
+      <button class="bnav-btn nav-logout" onclick="doLogout()" style="color:var(--danger)"><div class="bnav-icon">🚪</div><span class="bnav-lbl">Logout</span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- ════════════════ VOUCHERS ════════════════ -->
+<div id="page-vouchers" class="page">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('dashboard')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="goTo('dashboard')">Feed</button>
+      <button class="nav-btn" onclick="goTo('profile')">Profile</button>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+
+  <div class="voucher-page-wrap">
+    <!-- Header -->
+    <div style="margin-bottom:1.8rem">
+      <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.8rem;font-weight:800;margin-bottom:.3rem">🎫 My Vouchers</h2>
+      <p style="color:var(--text-m);font-size:.88rem">Earn 40 credits/month → unlock a real voucher. Copy the code and redeem at the partner website.</p>
+    </div>
+
+    <!-- How it works -->
+    <div class="vc-how">
+      <div class="vc-how-title">How to redeem</div>
+      <div class="vc-how-steps">
+        <div class="vc-how-step"><div class="vc-how-step-n">📋</div><div class="vc-how-step-t">Copy the voucher code</div></div>
+        <div class="vc-how-step"><div class="vc-how-step-n">🌐</div><div class="vc-how-step-t">Visit the partner website</div></div>
+        <div class="vc-how-step"><div class="vc-how-step-n">🛒</div><div class="vc-how-step-t">Paste code at checkout</div></div>
+        <div class="vc-how-step"><div class="vc-how-step-n">✅</div><div class="vc-how-step-t">Enjoy your discount!</div></div>
+      </div>
+    </div>
+
+    <!-- Credits progress bar -->
+    <div class="card" style="margin-bottom:1.4rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem">
+        <div style="font-weight:700;font-size:.95rem">🏆 Credits Progress</div>
+        <div id="vc-credits-lbl" style="font-size:.85rem;color:var(--text-m)">0 / 40 credits this month</div>
+      </div>
+      <div class="pb" style="height:10px"><div class="pb-fill" id="vc-pb" style="width:0%"></div></div>
+      <div style="font-size:.78rem;color:var(--text-m);margin-top:.45rem" id="vc-pb-msg">Earn more credits by reporting garbage sites!</div>
+    </div>
+
+    <!-- Voucher list -->
+    <div id="voucher-list"></div>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn" onclick="goTo('dashboard')"><div class="bnav-icon">🏠</div><span class="bnav-lbl">Feed</span></button>
+      <button class="bnav-btn" onclick="goTo('leaderboard')"><div class="bnav-icon">🏆</div><span class="bnav-lbl">Leaders</span></button>
+      <button class="bnav-btn" onclick="goTo('upload')" style="position:relative;top:-4px"><div class="bnav-icon" style="background:var(--primary);color:#000;border-radius:50%;width:44px;height:44px;font-size:1.5rem;margin-bottom:.1rem">📷</div><span class="bnav-lbl" style="color:var(--primary-light)">Report</span></button>
+      <button class="bnav-btn active" onclick="goTo('vouchers')"><div class="bnav-icon">🎫</div><span class="bnav-lbl">Vouchers</span></button>
+      <button class="bnav-btn" onclick="goTo('profile')"><div class="bnav-icon">👤</div><span class="bnav-lbl">Profile</span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- ════════════════ LEADERBOARD ════════════════ -->
+<div id="page-leaderboard" class="page">
+  <nav class="nav">
+    <div class="nav-brand" onclick="goTo('dashboard')">🌿 Clean<span>City</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="goTo('dashboard')">Feed</button>
+      <button class="nav-btn active">🏆 Leaderboard</button>
+      <button class="nav-btn" onclick="goTo('profile')">Profile</button>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+  <div style="max-width:680px;margin:0 auto;padding:1.8rem">
+    <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.75rem;font-weight:800;margin-bottom:.28rem">🏆 City Heroes</h2>
+    <p style="color:var(--text-m);margin-bottom:1.4rem">Top reporters and volunteers this month.</p>
+    <div style="display:flex;gap:.28rem;background:rgba(255,255,255,.03);padding:.28rem;border-radius:var(--r-s);width:fit-content;margin-bottom:1.4rem">
+      <button class="nav-btn active" id="lb-tab-cr" onclick="renderLB('credits',this)">Most Credits</button>
+      <button class="nav-btn" id="lb-tab-rp" onclick="renderLB('reports',this)">Most Reports</button>
+    </div>
+    <div id="lb-list"></div>
+  </div>
+  <!-- Mobile bottom nav -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn" onclick="goTo('dashboard')"><div class="bnav-icon">🏠</div><span class="bnav-lbl">Feed</span></button>
+      <button class="bnav-btn active" onclick="goTo('leaderboard')"><div class="bnav-icon">🏆</div><span class="bnav-lbl">Leaders</span></button>
+      <button class="bnav-btn" onclick="goTo('upload')" style="position:relative;top:-4px"><div class="bnav-icon" style="background:var(--primary);color:#000;border-radius:50%;width:44px;height:44px;font-size:1.5rem;margin-bottom:.1rem">📷</div><span class="bnav-lbl" style="color:var(--primary-light)">Report</span></button>
+      <button class="bnav-btn" onclick="goTo('profile')"><div class="bnav-icon">👤</div><span class="bnav-lbl">Profile</span></button>
+      <button class="bnav-btn nav-logout" onclick="doLogout()" style="color:var(--danger)"><div class="bnav-icon">🚪</div><span class="bnav-lbl">Logout</span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- ════════════════ ADMIN ════════════════ -->
+<div id="page-admin" class="page">
+  <nav class="nav">
+    <div class="nav-brand">🌿 CleanCity <span style="color:var(--accent);font-size:.72rem;font-weight:700;background:rgba(251,191,36,.1);padding:2px 8px;border-radius:999px;margin-left:6px">ADMIN</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" id="adm-tab-p" onclick="switchAdmin('posts',this)">Reports</button>
+      <button class="nav-btn" id="adm-tab-u" onclick="switchAdmin('users',this)">Users</button>
+      <button class="nav-btn nav-logout" onclick="doLogout()" style="color:var(--text-m)">Logout</button>
+    </div>
+  </nav>
+  <div class="adm-g" id="adm-stats"></div>
+  <div id="adm-posts-tab">
+    <div style="padding:0 1.8rem .9rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.9rem">
+      <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;font-weight:700">All Garbage Reports</h3>
+      <div style="display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:999px;padding:.45rem 1.1rem;max-width:280px;transition:var(--tr)">
+        <span>🔍</span><input type="text" placeholder="Search…" style="background:none;border:none;outline:none;color:var(--text-1);font-size:.88rem;width:100%;font-family:'Inter',sans-serif" oninput="filterAdmPosts(this.value)">
+      </div>
+    </div>
+    <div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th>Photo</th><th>Reporter</th><th>Location</th><th>Description</th><th>Volunteer</th><th>Status</th><th>Actions</th></tr></thead><tbody id="adm-posts-body"></tbody></table></div>
+  </div>
+  <div id="adm-users-tab" style="display:none">
+    <div style="padding:0 1.8rem .9rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.9rem">
+      <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;font-weight:700">Registered Users</h3>
+      <div style="display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.04);border:1.5px solid var(--border);border-radius:999px;padding:.45rem 1.1rem;max-width:280px">
+        <span>🔍</span><input type="text" placeholder="Search…" style="background:none;border:none;outline:none;color:var(--text-1);font-size:.88rem;width:100%;font-family:'Inter',sans-serif" oninput="filterAdmUsers(this.value)">
+      </div>
+    </div>
+    <div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th></th><th>Name</th><th>Email</th><th>Age</th><th>Address</th><th>Credits</th><th>Monthly</th><th>Vouchers</th></tr></thead><tbody id="adm-users-body"></tbody></table></div>
+    <div class="info-box" style="margin:0 1.8rem 1.8rem"><span>🎫</span><span>Every <strong style="color:var(--accent)">40 monthly credits</strong> = 1 voucher. Cleaned posts auto-delete after <strong>7 days</strong>.</span></div>
+  </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ═══════════════════════════════════════
+//  EMAILJS CONFIG
+// ═══════════════════════════════════════
+const EJS = {
+  publicKey:  'YOUR_PUBLIC_KEY',
+  serviceId:  'YOUR_SERVICE_ID',
+  templateId: 'YOUR_TEMPLATE_ID',
+};
+const EJS_READY = EJS.publicKey !== 'YOUR_PUBLIC_KEY';
+if (EJS_READY && window.emailjs) emailjs.init(EJS.publicKey);
+
+// ═══════════════════════════════════════
+//  FIREBASE DB LAYER
+//  Same API as the old localStorage DB —
+//  every caller works without changes.
+//  Auth   → Firebase Authentication
+//  Users  → Firestore /users/{email}
+//  Posts  → Firestore /posts/{id}
+//  Photos → Firebase Storage /photos/{id}.jpg
+//  Tokens → Firestore /tokens/{token}  (password reset)
+// ═══════════════════════════════════════
+const DB = (() => {
+  let _users     = [];
+  let _posts     = [];
+  let _curUser   = null;
+  let _unsubFeed = null;
+
+  // ── compat SDK helpers ──
+  const auth = () => firebase.auth();
+  const db   = () => firebase.firestore();
+  const usersCol = () => db().collection('users');
+  const postsCol = () => db().collection('posts');
+  const tokensCol= () => db().collection('tokens');
+
+  function month() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth()}`;
+  }
+  function resetMonthly(u) {
+    if (!u.lastReset || u.lastReset !== month()) {
+      u.monthlyCredits = 0; u.lastReset = month();
+    }
+  }
+
+  // Session — localStorage keeps current user across refresh
+  function curUser()  { return _curUser || JSON.parse(localStorage.getItem('cc_cur')||'null') }
+  function setCur(u)  { _curUser = u; localStorage.setItem('cc_cur', JSON.stringify(u)) }
+  function clearCur() { _curUser = null; localStorage.removeItem('cc_cur') }
+
+  // ── Users ──
+  function users()       { return _users }
+  function realUsers()   { return _users.filter(u => u.role === 'user') }
+  function userBy(email) { return _users.find(u => u.email === email) || null }
+
+  async function saveUser(u) {
+    const i = _users.findIndex(x => x.email === u.email);
+    if (i >= 0) _users[i] = u; else _users.push(u);
+    if (curUser() && curUser().email === u.email) setCur(u);
+    try {
+      const id = u.email.replace(/\./g, '_');
+      await usersCol().doc(id).set(u);
+    } catch(e) { console.warn('[DB] saveUser:', e.message) }
+  }
+
+  async function loadUsers() {
+    try {
+      const snap = await usersCol().get();
+      _users = snap.docs.map(d => d.data());
+    } catch(e) { console.warn('[DB] loadUsers:', e.message) }
+  }
+
+  // ── Posts ──
+  function posts()     { return _posts }
+  function getPost(id) { return _posts.find(p => p.id === id) || null }
+
+  async function addPost(p) {
+    if (p.photo && p.photo.startsWith('data:'))
+      p.photo = await compressBase64(p.photo, 0.55);
+    _posts.unshift(p);
+    try { await postsCol().doc(p.id).set(p) }
+    catch(e) { console.warn('[DB] addPost:', e.message) }
+  }
+
+  async function updatePost(id, changes) {
+    const i = _posts.findIndex(p => p.id === id);
+    if (changes.afterPhoto && changes.afterPhoto.startsWith('data:'))
+      changes.afterPhoto = await compressBase64(changes.afterPhoto, 0.55);
+    if (i >= 0) _posts[i] = { ..._posts[i], ...changes };
+    try { await postsCol().doc(id).update(changes) }
+    catch(e) { console.warn('[DB] updatePost:', e.message) }
+  }
+
+  async function deletePost(id) {
+    _posts = _posts.filter(p => p.id !== id);
+    try { await postsCol().doc(id).delete() }
+    catch(e) { console.warn('[DB] deletePost:', e.message) }
+  }
+
+  async function loadPosts() {
+    try {
+      const snap = await postsCol().orderBy('timestamp', 'desc').get();
+      _posts = snap.docs.map(d => d.data());
+    } catch(e) { console.warn('[DB] loadPosts:', e.message) }
+  }
+
+  // Real-time listener — feed updates instantly for all users
+  function subscribePosts(callback) {
+    if (_unsubFeed) { _unsubFeed(); _unsubFeed = null; }
+    try {
+      _unsubFeed = postsCol()
+        .orderBy('timestamp', 'desc')
+        .onSnapshot(snap => {
+          _posts = snap.docs.map(d => d.data());
+          callback();
+        }, e => console.warn('[DB] snapshot err:', e.message));
+    } catch(e) { console.warn('[DB] subscribePosts:', e.message) }
+  }
+
+  // 7-day auto-purge of credited posts
+  async function purgeOldCleaned() {
+    const cutoff = Date.now() - 7 * 86400000;
+    const old = _posts.filter(p => p.credited && new Date(p.timestamp).getTime() < cutoff);
+    for (const p of old) await deletePost(p.id);
+  }
+
+  // Password-reset tokens in Firestore
+  async function saveToken(token, email) {
+    try {
+      await tokensCol().doc(token).set({ email, exp: Date.now() + 3600000 });
+    } catch(e) {
+      const t = JSON.parse(localStorage.getItem('cc_tok')||'{}');
+      t[token] = { email, exp: Date.now() + 3600000 };
+      localStorage.setItem('cc_tok', JSON.stringify(t));
+    }
+  }
+
+  async function useToken(token) {
+    try {
+      const snap = await tokensCol().doc(token).get();
+      if (snap.exists) {
+        const { email, exp } = snap.data();
+        await tokensCol().doc(token).delete();
+        return Date.now() > exp ? null : email;
+      }
+    } catch(e) { /* fallback */ }
+    const t = JSON.parse(localStorage.getItem('cc_tok')||'{}');
+    const entry = t[token];
+    if (!entry) return null;
+    delete t[token]; localStorage.setItem('cc_tok', JSON.stringify(t));
+    return Date.now() > entry.exp ? null : entry.email;
+  }
+
+  // Bootstrap: load all data, hide loading screen
+  async function bootstrap() {
+    document.getElementById('fb-loading-msg').textContent = 'Loading data…';
+    await Promise.all([loadUsers(), loadPosts()]);
+    await purgeOldCleaned();
+    document.getElementById('fb-loading').style.display = 'none';
+  }
+
+  return {
+    users, posts, realUsers, saveUser, userBy,
+    curUser, setCur, clearCur,
+    addPost, getPost, updatePost, deletePost,
+    purgeOldCleaned, loadPosts, loadUsers,
+    subscribePosts, bootstrap,
+    month, resetMonthly,
+    saveToken, useToken
+  };
+})();
+
+
+// Compress base64 image — returns a Promise, waits for img.onload
+function compressBase64(dataUrl, quality) {
+  return new Promise(resolve => {
+    try {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 900;
+        const r = Math.min(MAX / img.width, MAX / img.height, 1);
+        const c = document.createElement('canvas');
+        c.width  = Math.round(img.width  * r);
+        c.height = Math.round(img.height * r);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', quality || 0.65));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    } catch(e) { resolve(dataUrl) }
+  });
+}
+
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+const ADMIN_EMAIL = 'admin@cleancity.com';
+
+function genId() { return 'p'+Date.now()+Math.random().toString(36).slice(2,6) }
+function genToken() { return Array.from(crypto.getRandomValues(new Uint8Array(24))).map(b=>b.toString(16).padStart(2,'0')).join('') }
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now()-new Date(ts))/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return `${Math.floor(s/60)}m ago`;
+  if(s<86400) return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+
+function ini(name) { return ((name||'?').split(' ').map(w=>w[0]).join('')).toUpperCase().slice(0,2) }
+
+function avEl(src, name, size=26) {
+  if(src) return `<img class="post-av" src="${src}" style="width:${size}px;height:${size}px" alt="">`;
+  return `<div class="post-av" style="width:${size}px;height:${size}px">${ini(name)}</div>`;
+}
+
+function toast(msg, type='ok', dur=3200) {
+  const container = document.getElementById('toasts');
+  // Cap at 3 toasts max — remove oldest if over limit
+  while (container.children.length >= 3) container.removeChild(container.firstChild);
+  const el = document.createElement('div');
+  el.className = `toast t-${type}`;
+  el.innerHTML = `<span>${type==='ok'?'✅':type==='err'?'❌':'ℹ️'}</span><span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(()=>el.remove(), dur);
+}
+
+function openImg(src) { if(!src) return; document.getElementById('imgov-img').src=src; document.getElementById('imgov').classList.remove('hidden') }
+function closeImg() { document.getElementById('imgov').classList.add('hidden') }
+function openModal(id) { document.getElementById(id).classList.remove('hidden') }
+function closeModal(id) { document.getElementById(id).classList.add('hidden') }
+
+// Email validation — must be a real format
+function validEmail(e) {
+  if(!e||e.length>254) return false;
+  const re = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+  if(!re.test(e)) return false;
+  const [loc,dom] = e.split('@');
+  if(loc.length<2||loc.length>64) return false;
+  const parts = dom.split('.');
+  if(parts.length<2) return false;
+  if(parts.some(p=>p.length<2)) return false;
+  const tld = parts[parts.length-1];
+  if(tld.length<2||tld.length>10) return false;
+  return true;
+}
+
+// ═══════════════════════════════════════
+//  ROUTING
+// ═══════════════════════════════════════
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('page-'+page);
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  if(page==='dashboard')   renderDash();
+  if(page==='profile')     renderProfile();
+  if(page==='admin')       renderAdmin();
+  if(page==='leaderboard') renderLB('credits');
+  if(page==='upload')      initUpload();
+  if(page==='vouchers')    renderVouchers();
+  if(page==='auth')        setTimeout(initGoogleSignIn, 300);
+}
+function scrollTo2(id) { document.getElementById(id)?.scrollIntoView({behavior:'smooth'}) }
+
+// ═══════════════════════════════════════
+//  ADMIN LOGIN (separate portal — Firebase Auth)
+// ═══════════════════════════════════════
+
+// ═══════════════════════════════════════
+//  GOOGLE SIGN-IN (Firebase Auth popup)
+// ═══════════════════════════════════════
+async function googleSignIn() {
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    // Add client_id hint so Firebase uses the correct OAuth client
+    provider.setCustomParameters({
+      client_id: '294533629034-a8hggt83djcfu2v5t8imfktkg6tpdhpe.apps.googleusercontent.com',
+      prompt: 'select_account'
+    });
+    const result = await firebase.auth().signInWithPopup(provider);
+    const { email, displayName: name, photoURL: picture } = result.user;
+    if(email === ADMIN_EMAIL) {
+      await firebase.auth().signOut();
+      toast('Admin account cannot use Google Sign-In. Use the Admin Portal.','err',5000); return;
+    }
+    await DB.loadUsers();
+    let user = DB.userBy(email);
+    if(!user) {
+      user = { email, role:'user', name:name||'', credits:0, monthlyCredits:0, totalVouchers:0,
+               lastReset:DB.month(), profileComplete:true, avatar:picture||'', createdAt:new Date().toISOString() };
+      await DB.saveUser(user);
+      toast('Google account linked! Welcome to CleanCity 🎉','ok');
+    } else {
+      if(!user.avatar&&picture) { user.avatar=picture; await DB.saveUser(user) }
+      toast(`Welcome back, ${user.name||'friend'}! 👋`,'ok');
+    }
+    DB.setCur(user);
+    afterLogin(user);
+  } catch(e) {
+    console.error('Google sign-in error:', e.code, e.message);
+    if(e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    if(e.code === 'auth/popup-blocked') {
+      toast('Popup blocked by browser. Please allow popups for this site and try again.','err',6000); return;
+    }
+    if(e.code === 'auth/unauthorized-domain') {
+      toast('This domain is not authorised. Add it to Firebase → Authentication → Authorized domains.','err',6000); return;
+    }
+    toast(`Google sign-in failed: ${e.message || e.code}. Try email login instead.`,'err',5000);
+  }
+}
+
+function initGoogleSignIn() {
+  // Replace the GSI button container with a styled button that triggers Firebase popup
+  const el = document.getElementById('g_id_signin');
+  if(!el || el.dataset.init) return;
+  el.dataset.init = '1';
+  el.innerHTML = `<button onclick="googleSignIn()" style="
+    width:100%;padding:.72rem 1rem;background:#fff;border:none;border-radius:var(--r-s);
+    display:flex;align-items:center;justify-content:center;gap:.75rem;
+    font-family:'Inter',sans-serif;font-size:.9rem;font-weight:600;color:#3c4043;
+    cursor:pointer;transition:var(--tr);box-shadow:0 1px 3px rgba(0,0,0,.2)"
+    onmouseover="this.style.boxShadow='0 2px 8px rgba(0,0,0,.3)'"
+    onmouseout="this.style.boxShadow='0 1px 3px rgba(0,0,0,.2)'">
+    <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
+    Continue with Google
+  </button>`;
+}
+// ═══════════════════════════════════════
+//  AUTH (Firebase Authentication)
+// ═══════════════════════════════════════
+function switchTab(t) {
+  document.getElementById('tab-login').classList.toggle('active', t==='login');
+  document.getElementById('tab-signup').classList.toggle('active', t==='signup');
+  document.getElementById('form-login').classList.toggle('active', t==='login');
+  document.getElementById('form-signup').classList.toggle('active', t==='signup');
+}
+
+async function doLogin() {
+  const email = document.getElementById('li-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('li-pass').value;
+  if(!email||!pass) { toast('Please enter email and password','err'); return }
+  const btn = document.querySelector('#form-login .btn-p');
+  btn.disabled=true; btn.textContent='Signing in…';
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, pass);
+    // Pre-load user from Firestore so onAuthStateChanged finds them immediately
+    // This prevents the profile-setup page from flashing on sign-in
+    await DB.loadUsers();
+    const u = DB.userBy(email);
+    if (u) DB.setCur(u);  // cache locally before onAuthStateChanged fires
+    // onAuthStateChanged handles routing
+  } catch(e) {
+    toast(fbErr(e),'err');
+    btn.disabled=false; btn.textContent='Sign In →';
+  }
+}
+
+async function doSignup() {
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('su-pass').value;
+  if(!name||!email||!pass) { toast('Please fill all fields','err'); return }
+  if(!validEmail(email)) { toast('Please enter a valid email address (e.g. name@gmail.com)','err',4500); return }
+  if(email===ADMIN_EMAIL) { toast('That email is reserved for administrators only.','err',4500); return }
+  if(pass.length<6) { toast('Password must be at least 6 characters','err'); return }
+  const btn = document.querySelector('#form-signup .btn-p');
+  btn.disabled=true; btn.textContent='Creating…';
+  try {
+    await firebase.auth().createUserWithEmailAndPassword(email, pass);
+    // Only create Firestore profile if it doesn't already exist
+    await DB.loadUsers();
+    if (!DB.userBy(email)) {
+      const u = { email, role:'user', name, credits:0, monthlyCredits:0, totalVouchers:0,
+                  lastReset:DB.month(), profileComplete:false, avatar:'', createdAt:new Date().toISOString() };
+      await DB.saveUser(u);
+      DB.setCur(u);
+    }
+    toast('Account created! Set up your profile 🌿');
+    goTo('setup');
+  } catch(e) {
+    toast(fbErr(e),'err');
+  } finally { btn.disabled=false; btn.textContent='Create Account →' }
+}
+
+async function doAdminLogin() {
+  const email = (document.getElementById('adm-email').value||'').trim().toLowerCase();
+  const pass  = document.getElementById('adm-pass').value;
+  if(!email||!pass) { toast('Please enter email and password','err'); return }
+  if(email !== ADMIN_EMAIL) {
+    // Clear any stacked toasts first, then show once
+    document.getElementById('toasts').innerHTML = '';
+    toast('This portal is for administrators only. Use admin@cleancity.com','err',3500);
+    return;
+  }
+  const btn = document.querySelector('#page-admin-login .btn-p');
+  btn.disabled=true; btn.textContent='Signing in…';
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, pass);
+    // ALWAYS force-write admin role in Firestore — fixes any corrupted doc
+    await DB.loadUsers();
+    const existing = DB.userBy(email);
+    const adminDoc = {
+      email, role:'admin',
+      name:            existing?.name      || 'City Admin',
+      credits:         existing?.credits   || 0,
+      monthlyCredits:  existing?.monthlyCredits || 0,
+      totalVouchers:   existing?.totalVouchers  || 0,
+      lastReset:       DB.month(),
+      profileComplete: true,
+      avatar:          existing?.avatar    || '',
+      age:             existing?.age       || '',
+      gender:          existing?.gender    || '',
+      address:         existing?.address   || 'City Hall',
+      bio:             existing?.bio       || '',
+      createdAt:       existing?.createdAt || new Date().toISOString()
+    };
+    await DB.saveUser(adminDoc);
+    // onAuthStateChanged will pick up role:'admin' and route to admin panel
+  } catch(e) {
+    toast(fbErr(e),'err');
+    btn.disabled=false; btn.textContent='🛡️ Sign In as Admin';
+  }
+}
+
+async function demoLogin(role) {
+  const creds = { user:['priya@example.com','Demo@123'], admin:[ADMIN_EMAIL,'Admin@123'] };
+  const [email, pass] = creds[role] || creds.user;
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, pass);
+  } catch(e) {
+    toast('Demo account not found. Check Firebase setup guide.','err',5000);
+  }
+}
+
+function afterLogin(u) {
+  if(u.role==='admin') { goTo('admin'); return }
+  if(!u.profileComplete) { goTo('setup'); return }
+  goTo('dashboard');
+}
+
+async function doLogout() {
+  try { await firebase.auth().signOut() } catch(e) {}
+  DB.clearCur(); toast('Logged out 👋','inf'); goTo('landing');
+}
+
+function requireAuth() { const u=DB.curUser(); if(!u){goTo('auth');return null} return u }
+
+function fbErr(e) {
+  const m = {
+    'auth/user-not-found':       'No account found with that email.',
+    'auth/wrong-password':       'Incorrect password.',
+    'auth/invalid-credential':   'Incorrect email or password.',
+    'auth/email-already-in-use': 'That email is already registered.',
+    'auth/weak-password':        'Password must be at least 6 characters.',
+    'auth/invalid-email':        'Please enter a valid email address.',
+    'auth/too-many-requests':    'Too many attempts. Please wait.',
+    'auth/network-request-failed': 'Network error. Check your connection.',
+  };
+  return m[e.code] || e.message || 'An error occurred.';
+}
+
+// ═══════════════════════════════════════
+//  FORGOT / RESET PASSWORD  (Firebase Auth — sends real email automatically)
+// ═══════════════════════════════════════
+function openForgot() {
+  document.getElementById('forgot-body').innerHTML = `
+    <p style="color:var(--text-2);margin-bottom:1.1rem;font-size:.88rem">Enter your registered email. Firebase will send a secure reset link directly to your inbox.</p>
+    <div class="fg"><label class="fl">Your Email</label><input class="fc" type="email" id="forgot-email" placeholder="you@gmail.com" onkeydown="if(event.key==='Enter')sendReset()"></div>
+    <button class="btn btn-p" style="width:100%" id="forgot-btn" onclick="sendReset()">📧 Send Reset Link</button>`;
+  openModal('forgot-modal');
+  setTimeout(()=>document.getElementById('forgot-email')?.focus(), 100);
+}
+
+async function sendReset() {
+  const email = (document.getElementById('forgot-email')?.value||'').trim().toLowerCase();
+  if (!email) { toast('Please enter your email','err'); return }
+  if (!validEmail(email)) { toast('Please enter a valid email address','err'); return }
+
+  const btn = document.getElementById('forgot-btn');
+  btn.disabled = true; btn.textContent = '⏳ Sending…';
+
+  try {
+    // Firebase Auth sends the reset email natively — no EmailJS needed
+    await firebase.auth().sendPasswordResetEmail(email);
+    document.getElementById('forgot-body').innerHTML = `
+      <div style="text-align:center;padding:1.4rem 0">
+        <div style="font-size:2.8rem;margin-bottom:.9rem">📬</div>
+        <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;margin-bottom:.45rem">Check your inbox</h3>
+        <p style="color:var(--text-2);font-size:.88rem">A reset link was sent to <strong>${email}</strong> by Firebase. Check your spam folder too.</p>
+        <button class="btn btn-g" style="margin-top:1.4rem;width:100%" onclick="closeModal('forgot-modal')">Close</button>
+      </div>`;
+  } catch(e) {
+    // Firebase returns generic error even for non-existent emails (security)
+    if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-email') {
+      // Still show success — don't reveal if email is registered
+      document.getElementById('forgot-body').innerHTML = `
+        <div style="text-align:center;padding:1.4rem 0">
+          <div style="font-size:2.8rem;margin-bottom:.9rem">📬</div>
+          <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;margin-bottom:.45rem">Check your inbox</h3>
+          <p style="color:var(--text-2);font-size:.88rem">If <strong>${email}</strong> is registered, a reset link was sent.</p>
+          <button class="btn btn-g" style="margin-top:1.4rem;width:100%" onclick="closeModal('forgot-modal')">Close</button>
+        </div>`;
+    } else {
+      toast(fbErr(e), 'err');
+      btn.disabled = false; btn.textContent = '📧 Send Reset Link';
+    }
+  }
+}
+
+// doReset — Firebase handles password reset via email link automatically
+function doReset() {
+  toast('Check your email for the Firebase reset link — click it to set a new password.','inf',5000);
+}
+
+// ═══════════════════════════════════════
+//  PROFILE SETUP
+// ═══════════════════════════════════════
+let setupAv = '';
+function previewAv(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{setupAv=ev.target.result;document.getElementById('setup-av').innerHTML=`<img src="${setupAv}" style="width:100%;height:100%;object-fit:cover">`;toast('Photo selected ✅','ok',1500)};
+  r.readAsDataURL(f);
+}
+async function saveSetup() {
+  const u=requireAuth(); if(!u) return;
+  const name=document.getElementById('s-name').value.trim();
+  const age=document.getElementById('s-age').value.trim();
+  const gender=document.getElementById('s-gender').value;
+  const addr=document.getElementById('s-addr').value.trim();
+  const bio=document.getElementById('s-bio').value.trim();
+  if(!name||!age||!gender||!addr){toast('Please fill all required fields','err');return}
+  const btn=document.querySelector('#page-setup .btn-p');
+  btn.disabled=true; btn.textContent='Saving…';
+  const updated={...u,name,age,gender,address:addr,bio,
+                 avatar:setupAv||u.avatar||'',
+                 profileComplete:true};  // ← permanent flag
+  // Save to localStorage FIRST so it's available immediately on next load
+  DB.setCur(updated);
+  // Then persist to Firestore
+  await DB.saveUser(updated);
+  toast(`Welcome to CleanCity, ${name}! 🌿`);
+  btn.disabled=false; btn.textContent='Continue to Dashboard →';
+  setTimeout(()=>goTo('dashboard'),500);
+}
+
+// ═══════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════
+let dashFilter='all';
+
+function renderDash() {
+  const u=requireAuth(); if(!u) return;
+  DB.purgeOldCleaned();
+  DB.resetMonthly(u); DB.saveUser(u); DB.setCur(u);
+
+  // Nav avatar
+  const wrap=document.getElementById('nav-av');
+  wrap.innerHTML=u.avatar
+    ?`<img class="nav-av" src="${u.avatar}" alt="" onclick="goTo('profile')" style="cursor:pointer">`
+    :`<div class="nav-av" onclick="goTo('profile')" style="cursor:pointer">${ini(u.name)}</div>`;
+
+  const allPosts=DB.posts();
+  const heroCount=DB.realUsers().length;
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat-c"><div class="stat-n">${allPosts.length}</div><div class="stat-l">Total Reports</div></div>
+    <div class="stat-c"><div class="stat-n">${allPosts.filter(p=>p.credited).length}</div><div class="stat-l">Sites Cleaned</div></div>
+    <div class="stat-c"><div class="stat-n">${heroCount}</div><div class="stat-l">City Heroes</div></div>
+    <div class="stat-c"><div class="stat-n" style="color:var(--accent)">${u.credits||0}</div><div class="stat-l">Your Credits</div></div>`;
+
+  document.querySelectorAll('#feed-filters .flt-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.f===dashFilter);
+    btn.onclick=()=>{dashFilter=btn.dataset.f; renderFeed(u)};
+  });
+  renderFeed(u);
+}
+
+function renderFeed(u) {
+  const grid=document.getElementById('feed-grid');
+  // User feed: only non-archived posts (cleaned posts < 7 days old are still shown briefly)
+  let posts=DB.posts();
+
+  if(dashFilter==='pending') posts=posts.filter(p=>!p.credited);
+  else if(dashFilter==='cleaned') posts=posts.filter(p=>p.credited);
+  else if(dashFilter==='mine') posts=posts.filter(p=>p.posterEmail===u.email);
+  else if(dashFilter==='vol') posts=posts.filter(p=>p.volunteerId===u.email);
+
+  if(!posts.length){
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🌿</div><h3 style="color:var(--text-1);margin-bottom:.4rem">No reports here</h3><p>Be the first to report a garbage site!</p><button class="btn btn-p" style="margin-top:.9rem" onclick="goTo('upload')">📷 Report Now</button></div>`;
+    return;
+  }
+  grid.innerHTML=posts.map(p=>postCard(p,u)).join('');
+}
+
+function postCard(p, u) {
+  const isMine=p.posterEmail===u.email;
+  const canVol=!p.credited&&!p.volunteerId&&!isMine;
+  const canAfter=p.volunteerId===u.email&&p.volunteerStatus==='signed_up';
+
+  const stHtml=p.credited
+    ?`<span class="post-st st-clean">✅ Cleaned</span>`
+    :p.volunteerId?`<span class="post-st st-vol">🤝 Volunteer Assigned</span>`
+    :`<span class="post-st st-pend">⏳ Pending</span>`;
+
+  // Only render <img> if photo is a real URL or base64 (not empty string)
+  const hasPhoto = p.photo && (p.photo.startsWith('data:') || p.photo.startsWith('http'));
+  const imgHtml = hasPhoto
+    ? `<img class="post-img" src="${p.photo}" alt=""
+         onclick="openImg('${p.photo}')"
+         onerror="this.parentElement.innerHTML='<div class=\'post-img-ph\'>🗑️</div>'">`
+    : `<div class="post-img-ph">🗑️</div>`;
+
+  const locHtml=p.location
+    ?`<div class="post-loc">📍 ${p.location.substring(0,58)}${p.location.length>58?'…':''}
+       ${p.lat?`<a href="#" onclick="showMapModal(${p.lat},${p.lng},'${(p.location||'').replace(/'/g,"\\'")}');return false">🗺️ Map</a>`:''}</div>`:'';
+
+  const baHtml=p.afterPhoto
+    ?`<div class="ba-grid">
+        <div><img src="${p.photo||''}" onerror="this.style.display='none'" onclick="openImg('${p.photo}')"><div class="ba-lbl">Before</div></div>
+        <div><img src="${p.afterPhoto}" onclick="openImg('${p.afterPhoto}')"><div class="ba-lbl">After ✅</div></div>
+      </div>`:'';
+
+  const avHtml=p.posterAvatar
+    ?`<img class="post-av" src="${p.posterAvatar}" style="width:26px;height:26px" alt="">`
+    :`<div class="post-av">${ini(p.posterName)}</div>`;
+
+  let acts='';
+  if(canVol)   acts+=`<button class="btn btn-sm btn-o" onclick="volFor('${p.id}')">🤝 Volunteer</button>`;
+  if(canAfter) acts+=`<label class="btn btn-sm btn-p" style="cursor:pointer">📷 After Photo<input type="file" accept="image/*" style="display:none" onchange="uploadAfter('${p.id}',this)"></label>`;
+  if(isMine)   acts+=`<span style="font-size:.76rem;color:var(--primary-light);padding:.38rem .3rem">📌 Your report</span>`;
+
+  return `<div class="post-c">
+    ${imgHtml}
+    <div class="post-body">
+      ${stHtml}
+      <div class="post-desc">${p.description||'<em style="color:var(--text-m)">No description</em>'}</div>
+      ${locHtml}${baHtml}
+      <div class="post-meta">
+        <div class="post-user">${avHtml}<div><div class="post-uname">${p.posterName||p.posterEmail}</div><div class="post-time">${timeAgo(p.timestamp)}</div></div></div>
+        ${p.creditAmount?`<span class="pts-badge">+${p.creditAmount} pts</span>`:''}
+      </div>
+    </div>
+    ${acts?`<div class="post-acts">${acts}</div>`:''}
+  </div>`;
+}
+
+async function volFor(id) {
+  const u=requireAuth(); if(!u) return;
+  await DB.updatePost(id,{volunteerId:u.email,volunteerName:u.name||u.email,volunteerStatus:'signed_up'});
+  toast('🤝 Signed up to volunteer! Upload an after-photo once done.','ok',4000);
+  renderDash();
+}
+function uploadAfter(id,inp) {
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=async e=>{
+    await DB.updatePost(id,{afterPhoto:e.target.result,volunteerStatus:'completed'});
+    toast('✅ After-photo uploaded!','ok',4000);
+    renderDash();
+  };
+  r.readAsDataURL(f);
+}
+
+// ═══════════════════════════════════════
+//  MAP  (OpenStreetMap static tiles — no iframe, no API key)
+//  Uses OSM's tile server directly via <img> tags
+// ═══════════════════════════════════════
+function latLngToTile(lat, lng, zoom) {
+  const n = Math.pow(2, zoom);
+  const x = Math.floor((lng + 180) / 360 * n);
+  const latRad = lat * Math.PI / 180;
+  const y = Math.floor((1 - Math.log(Math.tan(latRad) + 1/Math.cos(latRad)) / Math.PI) / 2 * n);
+  return { x, y, z: zoom };
+}
+
+function osmTileUrl(lat, lng, zoom) {
+  // Uses a 3-tile wide composite for better context
+  const { x, y, z } = latLngToTile(lat, lng, zoom);
+  // Return centre tile — browser loads it directly from OSM CDN
+  const sub = ['a','b','c'][Math.abs(x+y)%3];
+  return `https://${sub}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
+}
+
+function osmPageUrl(lat, lng) {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+}
+
+function showMapModal(lat, lng, addr) {
+  document.getElementById('map-modal-title').textContent = '📍 Report Location';
+  document.getElementById('map-addr-txt').textContent = addr || `${lat.toFixed(5)}°, ${lng.toFixed(5)}°`;
+  // Coordinates badge
+  const coordsBadge = document.getElementById('map-coords-badge');
+  const coordsLbl = document.getElementById('map-coords-lbl');
+  coordsLbl.textContent = `${lat.toFixed(5)}°N, ${lng.toFixed(5)}°E`;
+  coordsBadge.style.display = 'inline-flex';
+  document.getElementById('map-coords-display').textContent = `${lat.toFixed(5)}°N  ${lng.toFixed(5)}°E`;
+  // OSM view link
+  document.getElementById('map-osm-link').href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+  // OSM directions (from current location)
+  document.getElementById('map-osm-dir-link').href = `https://www.openstreetmap.org/directions?to=${lat},${lng}`;
+  // Google Maps link
+  document.getElementById('map-gmaps-link').href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  // Load tile image
+  document.getElementById('map-static-img').src = osmTileUrl(lat, lng, 17);
+  openModal('map-modal');
+}
+function closeMapModal() { closeModal('map-modal') }
+
+function showUploadMap(lat, lng) {
+  const wrap = document.getElementById('up-map-wrap');
+  wrap.style.display = 'block';
+  document.getElementById('up-map-img').src = osmTileUrl(lat, lng, 17);
+  document.getElementById('up-map-coords').textContent = `${lat.toFixed(5)}°N  ${lng.toFixed(5)}°E`;
+  document.getElementById('up-map-link').href = osmPageUrl(lat, lng);
+}
+
+// ═══════════════════════════════════════
+//  UPLOAD
+// ═══════════════════════════════════════
+let upStream=null, upImg=null, upLat=null, upLng=null, upLocTxt='', locResolve=null;
+
+function initUpload(){
+  const u=requireAuth(); if(!u) return;
+  upImg=null;upLat=null;upLng=null;upLocTxt='';
+  if(upStream){upStream.getTracks().forEach(t=>t.stop());upStream=null}
+  ['cam-vid','cam-cvs'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('cam-ph').style.display='';
+  document.getElementById('cap-btn').style.display='none';
+  document.getElementById('retake-btn').style.display='none';
+  document.getElementById('submit-btn').disabled=true;
+  document.getElementById('up-desc').value='';
+  document.getElementById('up-file').value='';
+  document.getElementById('up-cam-file').value='';
+  document.getElementById('up-map-wrap').style.display='none';
+  document.getElementById('manloc-display').style.display='none';
+  if(typeof MapPicker!=='undefined') MapPicker.reset();
+  setLocSt('idle','No location — will ask after photo');
+}
+
+function setLocSt(st,txt){
+  const d=document.getElementById('loc-dot');
+  document.getElementById('loc-txt').textContent=txt;
+  d.className='loc-dot'+(st==='spin'?' spin':st==='ok'?' ok':st==='err'?' err':'');
+}
+
+function triggerFile(){ if(!upImg) openCamera() }
+
+// Detect mobile device
+function isMobile() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+
+// Smart camera opener:
+//   Mobile  → uses native camera via <input capture> — always works, no permission issues
+//   Desktop → uses getUserMedia in-page preview
+function openCamera() {
+  if (isMobile()) {
+    // On mobile: trigger the hidden file input with capture="environment"
+    // This opens the native camera app directly — most reliable approach
+    document.getElementById('up-cam-file').click();
+  } else {
+    startDesktopCam();
+  }
+}
+
+async function startDesktopCam(){
+  // Desktop only: in-page webcam preview
+  const tries = [
+    {video:{facingMode:{ideal:'environment'}}, audio:false},
+    {video:{facingMode:'user'}, audio:false},
+    {video:true, audio:false}
+  ];
+  for(const c of tries){
+    try{
+      upStream = await navigator.mediaDevices.getUserMedia(c);
+      const v = document.getElementById('cam-vid');
+      v.srcObject = upStream; v.style.display = 'block';
+      document.getElementById('cam-cvs').style.display = 'none';
+      document.getElementById('cam-ph').style.display = 'none';
+      document.getElementById('cap-btn').style.display = '';
+      document.getElementById('retake-btn').style.display = 'none';
+      document.getElementById('submit-btn').disabled = true;
+      return;
+    } catch(e){ /* try next */ }
+  }
+  // Desktop camera also failed — fall back to file picker
+  toast('Webcam not available. Uploading from gallery instead…','inf',3000);
+  document.getElementById('up-file').click();
+}
+
+function capPhoto(){
+  if(!upStream) return;
+  const v = document.getElementById('cam-vid');
+  const c = document.getElementById('cam-cvs');
+
+  // Wait until the video has actual pixel data (fixes black frame on mobile)
+  function doCapture() {
+    // Check video has real dimensions and is playing
+    if (!v.videoWidth || !v.videoHeight || v.readyState < 2) {
+      requestAnimationFrame(doCapture);
+      return;
+    }
+    c.width  = v.videoWidth;
+    c.height = v.videoHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+
+    // Verify the canvas isn't blank (check a centre pixel isn't pure black)
+    const pixel = ctx.getImageData(Math.floor(c.width/2), Math.floor(c.height/2), 1, 1).data;
+    if (pixel[0] === 0 && pixel[1] === 0 && pixel[2] === 0 && pixel[3] === 255) {
+      // Still black — wait one more frame
+      requestAnimationFrame(doCapture);
+      return;
+    }
+
+    upImg = c.toDataURL('image/jpeg', 0.85);
+    v.style.display = 'none';
+    c.style.display = 'block';
+    document.getElementById('cap-btn').style.display = 'none';
+    document.getElementById('retake-btn').style.display = '';
+    document.getElementById('submit-btn').disabled = false;
+    upStream.getTracks().forEach(t => t.stop()); upStream = null;
+    toast('Photo captured! ✅','ok',1800);
+    setLocSt('spin','Getting GPS location…');
+    getGPS();
+  }
+  requestAnimationFrame(doCapture);
+}
+
+function retake(){
+  upImg=null; upLat=null; upLng=null; upLocTxt='';
+  document.getElementById('cam-cvs').style.display='none';
+  document.getElementById('cam-ph').style.display='';
+  document.getElementById('cap-btn').style.display='none';
+  document.getElementById('retake-btn').style.display='none';
+  document.getElementById('submit-btn').disabled=true;
+  document.getElementById('up-map-wrap').style.display='none';
+  document.getElementById('manloc-display').style.display='none';
+  setLocSt('idle','No location — will ask after photo');
+}
+
+// Photo UPLOAD → ask user whether to tag location
+function onFileChosen(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=async ev=>{
+    const rawData = ev.target.result;
+    const c = document.getElementById('cam-cvs');
+    const img = new Image();
+
+    // Wait for image to fully load before drawing to canvas
+    await new Promise((resolve, reject) => {
+      img.onload  = resolve;
+      img.onerror = reject;
+      img.src = rawData;
+    });
+
+    // Draw to canvas at sensible size, then read back as JPEG
+    const MAX = 1200;
+    const ratio = Math.min(MAX / img.width, MAX / img.height, 1);
+    c.width  = Math.round(img.width  * ratio);
+    c.height = Math.round(img.height * ratio);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+
+    // Store from canvas — ensures non-black, correctly encoded JPEG
+    upImg = c.toDataURL('image/jpeg', 0.85);
+
+    document.getElementById('cam-vid').style.display='none';
+    c.style.display='block';
+    document.getElementById('cam-ph').style.display='none';
+    document.getElementById('retake-btn').style.display='';
+    document.getElementById('cap-btn').style.display='none';
+    document.getElementById('submit-btn').disabled=false;
+    toast('Photo loaded! ✅','ok',1800);
+    // Ask for location choice
+    const choice = await askLocChoice();
+    await handleLocChoice(choice);
+  };
+  r.readAsDataURL(f);
+}
+
+function askLocChoice(){
+  return new Promise(res=>{ locResolve=res; openModal('loc-modal') });
+}
+function resolveLocChoice(c){ closeModal('loc-modal'); if(locResolve){const cb=locResolve;locResolve=null;cb(c)} }
+
+async function handleLocChoice(c){
+  if(c==='skip'){ setLocSt('idle','No location added'); return }
+  if(c==='gps'){ setLocSt('spin','Getting GPS…'); await getGPS(); return }
+  if(c==='manual'){ openManlocModal(); }
+}
+
+// ═══════════════════════════════════════
+//  LEAFLET MAP PICKER MODULE
+//  Handles the interactive "Pick Location on Map" modal.
+//  Completely self-contained — does not touch any other
+//  part of the website.
+// ═══════════════════════════════════════
+const MapPicker = (() => {
+  let map = null;          // Leaflet map instance
+  let marker = null;       // Current pin
+  let pickedLat = null;    // Captured latitude
+  let pickedLng = null;    // Captured longitude
+  let pickedAddr = '';     // Reverse-geocoded address string
+
+  // Custom green pin icon
+  const greenIcon = () => L.divIcon({
+    html: `<div style="
+      width:28px;height:28px;
+      background:var(--primary,#22c55e);
+      border:3px solid #fff;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      box-shadow:0 2px 8px rgba(0,0,0,.5)">
+    </div>`,
+    iconSize:[28,28], iconAnchor:[14,28], popupAnchor:[0,-30],
+    className:''
+  });
+
+  // Place or move the marker, update UI
+  async function placePin(lat, lng) {
+    pickedLat = lat;
+    pickedLng = lng;
+    pickedAddr = '';
+
+    if(marker) { marker.setLatLng([lat,lng]); }
+    else {
+      marker = L.marker([lat,lng], { icon: greenIcon(), draggable: true })
+        .addTo(map);
+      // Allow dragging the pin
+      marker.on('dragend', e => {
+        const p = e.target.getLatLng();
+        placePin(p.lat, p.lng);
+      });
+    }
+
+    // Update coords display immediately
+    document.getElementById('manloc-lat-lng').textContent =
+      `📌 ${lat.toFixed(6)}°N,  ${lng.toFixed(6)}°E`;
+    document.getElementById('manloc-addr-line').style.display = 'none';
+    document.getElementById('manloc-confirm-btn').disabled = false;
+
+    // Reverse geocode in background via Nominatim (free, no key)
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+        { headers: { 'Accept-Language': 'en' } }
+      );
+      const data = await res.json();
+      if(data.display_name) {
+        pickedAddr = data.display_name;
+        document.getElementById('manloc-addr-txt').textContent = pickedAddr.substring(0,90) + (pickedAddr.length>90?'…':'');
+        document.getElementById('manloc-addr-line').style.display = 'block';
+        marker.bindPopup(`<strong>📍 Selected Location</strong><br><small>${pickedAddr.substring(0,80)}…</small>`).openPopup();
+      }
+    } catch(e) { /* geocode failed silently — coords are still captured */ }
+  }
+
+  // Search a place by name using Nominatim
+  async function search(query) {
+    if(!query.trim()) return;
+    const btn = document.querySelector('#manloc-search-row .btn');
+    const orig = btn.textContent;
+    btn.textContent = '⏳'; btn.disabled = true;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`,
+        { headers: { 'Accept-Language': 'en' } }
+      );
+      const results = await res.json();
+      if(results.length === 0) {
+        toast('Place not found — try a more specific name','err'); return;
+      }
+      const { lat, lon } = results[0];
+      map.setView([+lat, +lon], 17, { animate: true });
+      await placePin(+lat, +lon);
+    } catch(e) {
+      toast('Search failed — check your internet connection','err');
+    } finally {
+      btn.textContent = orig; btn.disabled = false;
+    }
+  }
+
+  // Initialise the Leaflet map inside the modal
+  function init() {
+    if(map) { map.invalidateSize(); return; } // already initialised
+
+    // Default view: India centre (shifts to user GPS if available)
+    const defaultLat = 20.5937, defaultLng = 78.9629, defaultZoom = 5;
+
+    map = L.map('manloc-map', { zoomControl: true }).setView([defaultLat, defaultLng], defaultZoom);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Click to place pin
+    map.on('click', e => placePin(e.latlng.lat, e.latlng.lng));
+
+    // Try to centre on user's GPS position
+    if(navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        map.setView([pos.coords.latitude, pos.coords.longitude], 15, { animate: true });
+      }, () => {/* no GPS — stay at default */}, { timeout: 5000 });
+    }
+  }
+
+  function reset() {
+    pickedLat = null; pickedLng = null; pickedAddr = '';
+    if(marker) { map.removeLayer(marker); marker = null; }
+    document.getElementById('manloc-lat-lng').textContent = 'No pin placed yet — click on the map or search above';
+    document.getElementById('manloc-addr-line').style.display = 'none';
+    document.getElementById('manloc-confirm-btn').disabled = true;
+    document.getElementById('manloc-search').value = '';
+    if(map) map.closePopup();
+  }
+
+  function getResult() {
+    return { lat: pickedLat, lng: pickedLng, address: pickedAddr };
+  }
+
+  return { init, reset, search, getResult };
+})();
+
+// Open the map picker modal
+function openManlocModal() {
+  openModal('manloc-modal');
+  // Leaflet MUST be initialised after the container is visible
+  setTimeout(() => {
+    MapPicker.init();
+  }, 80);
+}
+
+// Close without confirming
+function closeManlocModal() {
+  closeModal('manloc-modal');
+}
+
+// Triggered by the search button / Enter key
+function searchMapPlace() {
+  const q = document.getElementById('manloc-search').value.trim();
+  MapPicker.search(q);
+}
+
+// Confirm selection — called by "Use This Location" button
+function confirmManualLoc() {
+  const { lat, lng, address } = MapPicker.getResult();
+  if(lat === null) { toast('Please click on the map to place a pin first','err'); return; }
+
+  // Store into the upload flow variables
+  upLat = lat;
+  upLng = lng;
+  upLocTxt = address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+
+  // Log for debugging (as requested)
+  console.log('[CleanCity MapPicker] Selected coordinates:', { lat, lng, address: upLocTxt });
+
+  closeModal('manloc-modal');
+  setLocSt('ok', `📍 ${upLocTxt.substring(0,65)}${upLocTxt.length>65?'…':''}`);
+  document.getElementById('manloc-display').style.display = 'block';
+  document.getElementById('manloc-txt').textContent = upLocTxt.substring(0,70);
+
+  // Also show the OSM static tile map in the upload panel
+  showUploadMap(lat, lng);
+
+  toast('Location pinned ✅','ok',1800);
+  MapPicker.reset();
+}
+function changeLocation(){
+  upLat=null;upLng=null;upLocTxt='';
+  document.getElementById('up-map-wrap').style.display='none';
+  document.getElementById('manloc-display').style.display='none';
+  MapPicker.reset();
+  setLocSt('idle','No location');
+  askLocChoice().then(handleLocChoice);
+}
+
+async function getGPS(){
+  return new Promise(res=>{
+    if(!navigator.geolocation){ setLocSt('err','Geolocation not supported'); res(); return }
+    navigator.geolocation.getCurrentPosition(
+      async pos=>{
+        upLat=pos.coords.latitude; upLng=pos.coords.longitude;
+        try{
+          const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${upLat}&lon=${upLng}&format=json`);
+          const d=await r.json();
+          upLocTxt=d.display_name||`${upLat.toFixed(5)}, ${upLng.toFixed(5)}`;
+        }catch{ upLocTxt=`${upLat.toFixed(5)}, ${upLng.toFixed(5)}` }
+        setLocSt('ok',`${upLat.toFixed(5)}°, ${upLng.toFixed(5)}° — ${upLocTxt.substring(0,55)}`);
+        showUploadMap(upLat,upLng);
+        res();
+      },
+      ()=>{ setLocSt('err','Location denied — submit without GPS or enter manually'); res() },
+      {timeout:12000}
+    );
+  });
+}
+
+async function submitReport(){
+  const u=requireAuth(); if(!u) return;
+  if(!upImg){toast('Please capture or upload a photo first','err');return}
+  const btn=document.getElementById('submit-btn');
+  // Duplicate check
+  if(upLat&&upLng){
+    const dup=DB.posts().find(p=>p.lat&&p.lng&&Math.abs(p.lat-upLat)<.001&&Math.abs(p.lng-upLng)<.001&&p.posterEmail!==u.email);
+    if(dup){toast('📌 This location was already reported recently!','err',5000);return}
+  }
+  btn.disabled=true; btn.textContent='📤 Submitting…';
+  const post={id:genId(),photo:upImg,lat:upLat,lng:upLng,location:upLocTxt,description:document.getElementById('up-desc').value.trim(),posterEmail:u.email,posterName:u.name||u.email,posterAvatar:u.avatar||'',timestamp:new Date().toISOString(),credited:false,creditAmount:0,volunteerId:null,volunteerName:null,volunteerStatus:null,afterPhoto:null,volunteerCredited:false,volunteerCreditAmount:0};
+  DB.addPost(post);
+  toast('🎉 Report submitted! Admin will review it.','ok',4000);
+  setTimeout(()=>{btn.disabled=false;btn.textContent='📤 Submit Report';goTo('dashboard')},1200);
+}
+
+// ═══════════════════════════════════════
+//  PROFILE
+// ═══════════════════════════════════════
+function renderProfile(){
+  const u=requireAuth(); if(!u) return;
+  DB.resetMonthly(u); DB.saveUser(u); DB.setCur(u);
+  const av=document.getElementById('prof-av');
+  av.innerHTML=u.avatar?`<img src="${u.avatar}" style="width:100%;height:100%;object-fit:cover">`:`${ini(u.name)}`;
+  document.getElementById('prof-name').textContent=u.name||'Unknown';
+  document.getElementById('prof-email').textContent=u.email;
+  document.getElementById('prof-age').textContent=u.age||'—';
+  document.getElementById('prof-gender').textContent=u.gender||'—';
+  document.getElementById('prof-addr').textContent=u.address||'—';
+  document.getElementById('prof-bio').textContent=u.bio||'No bio yet.';
+  document.getElementById('prof-credits').textContent=u.credits||0;
+  document.getElementById('prof-monthly').textContent=u.monthlyCredits||0;
+  const pct=Math.min(100,Math.floor(((u.monthlyCredits||0)%40)/40*100));
+  document.getElementById('prof-pb').style.width=pct+'%';
+  document.getElementById('prof-pb-lbl').textContent=`${(u.monthlyCredits||0)%40}/40 to next voucher`;
+  document.getElementById('prof-vouchers').textContent=(u.totalVouchers||0)+Math.floor((u.monthlyCredits||0)/40);
+  document.getElementById('prof-tags').innerHTML=[
+    u.address?`<span class="ptag">📍 ${u.address}</span>`:'',
+    u.gender?`<span class="ptag">${u.gender}</span>`:'',
+    `<span class="ptag">🏆 ${u.credits||0} pts</span>`,
+  ].join('');
+  const myP=DB.posts().filter(p=>p.posterEmail===u.email);
+  const myV=DB.posts().filter(p=>p.volunteerId===u.email);
+  document.getElementById('prof-act').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:.9rem">
+      <div style="text-align:center;padding:.9rem;background:var(--bg3);border-radius:var(--r-s)">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.75rem;font-weight:800;color:var(--primary-light)">${myP.length}</div>
+        <div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Reports Filed</div>
+      </div>
+      <div style="text-align:center;padding:.9rem;background:var(--bg3);border-radius:var(--r-s)">
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.75rem;font-weight:800;color:#c4b5fd">${myV.length}</div>
+        <div style="font-size:.72rem;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px">Volunteered</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+      <button class="btn btn-o btn-sm" onclick="goTo('upload')">📷 New Report</button>
+      <button class="btn btn-g btn-sm" onclick="goTo('leaderboard')">🏆 Leaderboard</button>
+    </div>`;
+}
+
+// ═══════════════════════════════════════
+//  LEADERBOARD
+// ═══════════════════════════════════════
+// ═══════════════════════════════════════
+//  VOUCHER SYSTEM
+// ═══════════════════════════════════════
+
+// Partner catalog — the stores where vouchers can be redeemed
+const VOUCHER_PARTNERS = [
+  {
+    id:'amazon', name:'Amazon', category:'Shopping', icon:'🛒',
+    gradient:'linear-gradient(135deg,#FF9900,#FF6600)',
+    discount:'₹100 Off', minOrder:'on orders above ₹500',
+    url:'https://www.amazon.in', urlLabel:'amazon.in',
+    howTo:'Add items to cart → Enter code at checkout → Discount applied automatically.'
+  },
+  {
+    id:'flipkart', name:'Flipkart', category:'Shopping', icon:'🛍️',
+    gradient:'linear-gradient(135deg,#2874F0,#0B5ED7)',
+    discount:'₹75 Off', minOrder:'on orders above ₹399',
+    url:'https://www.flipkart.com', urlLabel:'flipkart.com',
+    howTo:'Shop on Flipkart → Proceed to checkout → Apply code in "Coupons & Offers".'
+  },
+  {
+    id:'swiggy', name:'Swiggy', category:'Food', icon:'🍔',
+    gradient:'linear-gradient(135deg,#FC8019,#E86C00)',
+    discount:'₹60 Off', minOrder:'on orders above ₹299',
+    url:'https://www.swiggy.com', urlLabel:'swiggy.com',
+    howTo:'Order food on Swiggy → Tap "Apply Coupon" → Enter code → Enjoy your meal!'
+  },
+  {
+    id:'zomato', name:'Zomato', category:'Food', icon:'🍕',
+    gradient:'linear-gradient(135deg,#E23744,#B5202D)',
+    discount:'₹50 Off', minOrder:'on orders above ₹199',
+    url:'https://www.zomato.com', urlLabel:'zomato.com',
+    howTo:'Place an order on Zomato → Go to payment → Enter code in "Apply Promo".'
+  },
+  {
+    id:'bookmyshow', name:'BookMyShow', category:'Entertainment', icon:'🎬',
+    gradient:'linear-gradient(135deg,#E31E26,#A01018)',
+    discount:'₹50 Off', minOrder:'on movie tickets',
+    url:'https://www.bookmyshow.com', urlLabel:'bookmyshow.com',
+    howTo:'Select a movie & seats → At payment, enter the code in the promo field.'
+  },
+  {
+    id:'nykaa', name:'Nykaa', category:'Beauty', icon:'💄',
+    gradient:'linear-gradient(135deg,#FC2779,#C4005A)',
+    discount:'15% Off', minOrder:'on beauty products',
+    url:'https://www.nykaa.com', urlLabel:'nykaa.com',
+    howTo:'Shop on Nykaa → Go to your cart → Enter code at checkout to save 15%.'
+  },
+];
+
+// Deterministic code generator — same user always gets same code for same partner+voucher-slot
+function genVoucherCode(userEmail, partnerId, slot) {
+  const seed = userEmail + partnerId + slot;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+    hash |= 0;
+  }
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  let n = Math.abs(hash);
+  for (let i = 0; i < 10; i++) {
+    code += chars[n % chars.length];
+    n = Math.floor(n / chars.length) + (i * 7919);
+  }
+  // Format as XXXX-XXXX-XX
+  return `${code.slice(0,4)}-${code.slice(4,8)}-${code.slice(8,10)}`;
+}
+
+function getVoucherExpiry(slot) {
+  const d = new Date();
+  d.setDate(d.getDate() + 30 + (slot * 7)); // each voucher expires 30+ days from now
+  return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function renderVouchers() {
+  const u = requireAuth(); if (!u) return;
+
+  const totalVouchers = (u.totalVouchers || 0) + Math.floor((u.monthlyCredits || 0) / 40);
+  const monthly = u.monthlyCredits || 0;
+  const pct = Math.min(100, Math.floor((monthly % 40) / 40 * 100));
+
+  // Update progress bar
+  document.getElementById('vc-pb').style.width = pct + '%';
+  document.getElementById('vc-credits-lbl').textContent = `${monthly % 40} / 40 credits this month`;
+  const remaining = 40 - (monthly % 40);
+  document.getElementById('vc-pb-msg').textContent = totalVouchers > 0
+    ? `You have ${totalVouchers} voucher${totalVouchers>1?'s':''} — earn ${remaining} more credits for the next one!`
+    : `Earn ${remaining} more credits to unlock your first voucher!`;
+
+  const list = document.getElementById('voucher-list');
+
+  if (totalVouchers === 0) {
+    list.innerHTML = `
+      <div class="voucher-empty">
+        <div class="voucher-empty-icon">🎫</div>
+        <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:.5rem">No vouchers yet</h3>
+        <p style="color:var(--text-m);font-size:.9rem;max-width:320px;margin:0 auto .9rem">
+          Report garbage sites and get them verified by admins to earn credits. Every 40 credits = 1 voucher!
+        </p>
+        <button class="btn btn-p" onclick="goTo('upload')">📷 Report a Garbage Site</button>
+      </div>`;
+    return;
+  }
+
+  // Generate one voucher card per earned voucher, cycling through partners
+  let html = '';
+  for (let slot = 0; slot < totalVouchers; slot++) {
+    const partner = VOUCHER_PARTNERS[slot % VOUCHER_PARTNERS.length];
+    const code    = genVoucherCode(u.email, partner.id, slot);
+    const expiry  = getVoucherExpiry(slot);
+    const isUsed  = false; // In future: track used codes in Firestore
+
+    html += `
+    <div class="voucher-card-outer ${isUsed ? 'vc-used' : ''}">
+      <div class="voucher-card" style="background:${partner.gradient}">
+        <!-- Left strip -->
+        <div class="vc-left" style="background:rgba(0,0,0,.18)">
+          <div class="vc-notch top"></div>
+          <span>CleanCity Reward</span>
+          <div class="vc-notch bot"></div>
+        </div>
+
+        <!-- Body -->
+        <div class="vc-body">
+          <div>
+            <div class="vc-partner">
+              <div class="vc-partner-logo">${partner.icon}</div>
+              <div>
+                <div class="vc-partner-name">${partner.name}</div>
+                <div class="vc-partner-cat">${partner.category}</div>
+              </div>
+            </div>
+            <div class="vc-title">${partner.discount}</div>
+            <div class="vc-desc">${partner.minOrder}</div>
+            <div class="vc-desc" style="margin-top:.3rem;font-size:.74rem;opacity:.8">
+              🌐 Redeem at: <strong>${partner.urlLabel}</strong>
+            </div>
+          </div>
+
+          <div class="vc-footer">
+            <div class="vc-code-wrap">
+              <div>
+                <div class="vc-code-lbl">Promo Code</div>
+                <div class="vc-code" id="code-${slot}">${code}</div>
+              </div>
+              <button class="vc-copy-btn" onclick="copyVoucherCode('${code}','${slot}')">Copy</button>
+            </div>
+            <div class="vc-expiry">⏱ Valid till ${expiry}</div>
+          </div>
+        </div>
+
+        <!-- Value badge -->
+        <div class="vc-value-badge">${partner.discount}</div>
+
+        ${isUsed ? '<div class="vc-used-stamp"><span>USED</span></div>' : ''}
+      </div>
+
+      <!-- How to use (below card) -->
+      <div style="background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;padding:.85rem 1.2rem;display:flex;align-items:flex-start;gap:.6rem;flex-wrap:wrap;justify-content:space-between">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:.72rem;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:.4px;margin-bottom:.28rem">How to use</div>
+          <div style="font-size:.8rem;color:var(--text-2);line-height:1.5">${partner.howTo}</div>
+        </div>
+        <a href="${partner.url}" target="_blank" rel="noopener" class="btn btn-p btn-sm" style="align-self:flex-end;white-space:nowrap">
+          Shop at ${partner.name} ↗
+        </a>
+      </div>
+    </div>`;
+  }
+
+  list.innerHTML = html;
+}
+
+function copyVoucherCode(code, slot) {
+  navigator.clipboard.writeText(code).then(() => {
+    // Visual feedback on the button
+    const btn = document.querySelector(`#code-${slot}`)?.parentElement?.querySelector('.vc-copy-btn');
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.style.background = 'rgba(34,197,94,.5)';
+      setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2000);
+    }
+    toast('✅ Code copied to clipboard!', 'ok', 2500);
+  }).catch(() => {
+    // Fallback for older browsers
+    const el = document.createElement('textarea');
+    el.value = code; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    toast('✅ Code copied!', 'ok', 2500);
+  });
+}
+
+function renderLB(sortBy, btn){
+  if(btn){document.querySelectorAll('#page-leaderboard .nav-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+  const users=DB.realUsers();
+  const pc={};
+  DB.posts().forEach(p=>{pc[p.posterEmail]=(pc[p.posterEmail]||0)+1});
+  let sorted=[...users];
+  if(sortBy==='credits') sorted.sort((a,b)=>(b.credits||0)-(a.credits||0));
+  else sorted.sort((a,b)=>(pc[b.email]||0)-(pc[a.email]||0));
+  const R=['🥇','🥈','🥉'];
+  document.getElementById('lb-list').innerHTML=sorted.map((u,i)=>{
+    const av=u.avatar?`<img class="lb-av" src="${u.avatar}" alt="">`:`<div class="lb-av">${ini(u.name)}</div>`;
+    return `<div class="lb-item">
+      <div class="lb-rank ${i<3?'r'+(i+1):''}">${i<3?R[i]:'#'+(i+1)}</div>
+      ${av}
+      <div class="lb-info"><div class="lb-name">${u.name||u.email}</div><div class="lb-sub">${u.address||'—'} · ${pc[u.email]||0} reports</div></div>
+      <div class="lb-pts">${u.credits||0} pts</div>
+    </div>`;
+  }).join('')||`<div class="empty"><div class="empty-icon">🌿</div><p>No users yet</p></div>`;
+}
+
+// ═══════════════════════════════════════
+//  ADMIN
+// ═══════════════════════════════════════
+let admPostsCache=[], admUsersCache=[];
+
+function renderAdmin(){
+  const u=DB.curUser(); if(!u||u.role!=='admin'){goTo('auth');return}
+  DB.purgeOldCleaned();
+  const posts=DB.posts(), users=DB.realUsers();
+  admPostsCache=posts; admUsersCache=users;
+  document.getElementById('adm-stats').innerHTML=`
+    <div class="adm-s"><div class="adm-n" style="color:var(--primary-light)">${posts.length}</div><div class="adm-l">Total Reports</div></div>
+    <div class="adm-s"><div class="adm-n" style="color:var(--accent)">${posts.filter(p=>p.credited).length}</div><div class="adm-l">Cleaned</div></div>
+    <div class="adm-s"><div class="adm-n" style="color:var(--accent2)">${posts.filter(p=>!p.credited).length}</div><div class="adm-l">Pending Review</div></div>
+    <div class="adm-s"><div class="adm-n">${users.length}</div><div class="adm-l">Registered Users</div></div>`;
+  renderAdmPosts(posts);
+  renderAdmUsers(users);
+}
+
+function renderAdmPosts(posts){
+  document.getElementById('adm-posts-body').innerHTML=posts.map((p,i)=>{
+    const ph=p.photo?`<img class="thumb" src="${p.photo}" onclick="openImg('${p.photo}')" alt="">`:' — ';
+    const af=p.afterPhoto?`<img class="thumb" src="${p.afterPhoto}" onclick="openImg('${p.afterPhoto}')" alt="" style="margin-left:3px;border:1.5px solid var(--primary)">`:' ';
+    const safeAddr = (p.location||'').replace(/'/g,"\\'");
+    // Location cell — full address + prominent map button
+    const locCell = p.lat
+      ? `<div style="display:flex;flex-direction:column;gap:.35rem">
+           <span style="font-size:.8rem;color:var(--text-2)">${(p.location||'—').substring(0,38)}${(p.location||'').length>38?'…':''}</span>
+           <button class="loc-map-btn" onclick="showMapModal(${p.lat},${p.lng},'${safeAddr}')">
+             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+             View on Map
+           </button>
+         </div>`
+      : `<span style="font-size:.8rem;color:var(--text-2)">${(p.location||'—').substring(0,38)}</span>`;
+    const st=p.credited?`<span class="post-st st-clean">✅ Cleaned</span>`:p.volunteerId?`<span class="post-st st-vol">🤝 Assigned</span>`:`<span class="post-st st-pend">⏳ Pending</span>`;
+    const vol=p.volunteerId?`<span style="font-size:.8rem;color:#c4b5fd">${p.volunteerName||p.volunteerId}</span>`:'—';
+    const act=p.credited?`<span style="color:var(--text-m);font-size:.78rem">+${p.creditAmount} credited</span>`
+      :`<div style="display:flex;gap:.38rem"><button class="btn btn-p btn-sm" onclick="openCreditModal('${p.id}')">💰 Credit</button><button class="btn btn-d btn-sm" onclick="admDel('${p.id}')">🗑</button></div>`;
+    return `<tr>
+      <td data-label="#">${i+1}</td>
+      <td data-label="Photo">${ph}${af}</td>
+      <td data-label="Reporter" style="color:var(--text-1);font-weight:600">${p.posterName||p.posterEmail}</td>
+      <td data-label="Location">${locCell}</td>
+      <td data-label="Description" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.description||'—'}</td>
+      <td data-label="Volunteer">${vol}</td>
+      <td data-label="Status">${st}</td>
+      <td data-label="Actions">${act}</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="8" style="text-align:center;padding:3rem;color:var(--text-m)">No reports yet.</td></tr>`;
+}
+
+function renderAdmUsers(users){
+  document.getElementById('adm-users-body').innerHTML=users.map((u,i)=>{
+    const av=u.avatar?`<img style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid var(--border)" src="${u.avatar}" alt="">`:
+      `<div style="width:30px;height:30px;border-radius:50%;background:var(--primary-glow);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary-light);font-size:.8rem">${ini(u.name)}</div>`;
+    const v=(u.totalVouchers||0)+Math.floor((u.monthlyCredits||0)/40);
+    return `<tr>
+      <td data-label="#">${i+1}</td>
+      <td data-label="Avatar">${av}</td>
+      <td data-label="Name" style="font-weight:600;color:var(--text-1)">${u.name||'—'}</td>
+      <td data-label="Email">${u.email}</td>
+      <td data-label="Age">${u.age||'—'}</td>
+      <td data-label="Address" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.address||'—'}</td>
+      <td data-label="Credits" style="color:var(--primary-light);font-weight:700">${u.credits||0}</td>
+      <td data-label="Monthly" style="color:var(--accent)">${u.monthlyCredits||0}</td>
+      <td data-label="Vouchers">${v} 🎫</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="9" style="text-align:center;padding:3rem;color:var(--text-m)">No users yet.</td></tr>`;
+}
+
+function filterAdmPosts(q){
+  q=q.toLowerCase();
+  renderAdmPosts(admPostsCache.filter(p=>(p.posterName||'').toLowerCase().includes(q)||(p.location||'').toLowerCase().includes(q)||(p.description||'').toLowerCase().includes(q)));
+}
+function filterAdmUsers(q){
+  q=q.toLowerCase();
+  renderAdmUsers(admUsersCache.filter(u=>(u.name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q)||(u.address||'').toLowerCase().includes(q)));
+}
+function switchAdmin(tab,el){
+  document.querySelectorAll('#page-admin .nav-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('adm-posts-tab').style.display=tab==='posts'?'':'none';
+  document.getElementById('adm-users-tab').style.display=tab==='users'?'':'none';
+}
+
+function openCreditModal(id){
+  document.getElementById('cr-pid').value=id;
+  const p=DB.getPost(id);
+  document.getElementById('cr-amt').value=10;
+  document.getElementById('cr-vol').value=p?.afterPhoto?5:0;
+  openModal('credit-modal');
+}
+async function confirmCredit(){
+  const id=document.getElementById('cr-pid').value;
+  const cr=parseInt(document.getElementById('cr-amt').value)||0;
+  const vc=parseInt(document.getElementById('cr-vol').value)||0;
+  const p=DB.getPost(id); if(!p){toast('Post not found','err');return}
+  const poster=DB.userBy(p.posterEmail);
+  if(poster){
+    DB.resetMonthly(poster);
+    poster.credits=(poster.credits||0)+cr;
+    poster.monthlyCredits=(poster.monthlyCredits||0)+cr;
+    poster.totalVouchers=Math.floor(poster.monthlyCredits/40);
+    await DB.saveUser(poster);
+  }
+  if(p.volunteerId&&vc>0){
+    const vol=DB.userBy(p.volunteerId);
+    if(vol){
+      DB.resetMonthly(vol);
+      vol.credits=(vol.credits||0)+vc;
+      vol.monthlyCredits=(vol.monthlyCredits||0)+vc;
+      vol.totalVouchers=Math.floor(vol.monthlyCredits/40);
+      await DB.saveUser(vol);
+    }
+  }
+  await DB.updatePost(id,{credited:true,creditAmount:cr,volunteerCredited:vc>0,volunteerCreditAmount:vc});
+  closeModal('credit-modal');
+  toast(`✅ Credited ${cr} pts to ${p.posterName||p.posterEmail}${vc>0?` + ${vc} pts to volunteer`:''}`, 'ok', 4000);
+  renderAdmin();
+}
+async function admDel(id){
+  if(!confirm('Delete this report permanently?')) return;
+  await DB.deletePost(id); toast('Report deleted','inf'); renderAdmin();
+}
+
+// ═══════════════════════════════════════
+//  STARTUP — wait for Firebase, then boot
+// ═══════════════════════════════════════
+document.addEventListener('fb-ready', async () => {
+
+  // Bootstrap loads all Firestore data + hides loading screen
+  await DB.bootstrap();
+
+  // onAuthStateChanged — session management
+  firebase.auth().onAuthStateChanged(async (firebaseUser) => {
+    if (firebaseUser) {
+      const isAdmin = firebaseUser.email === 'admin@cleancity.com';
+
+      // ── STEP 1: Check localStorage session first ──
+      // If we already have a complete session saved locally, use it immediately.
+      // This prevents the setup page flashing on every re-login.
+      let u = DB.curUser();
+      if (u && u.email === firebaseUser.email && u.profileComplete) {
+        // Restore from local cache — no Firestore call needed for routing
+        DB.setCur(u);
+        // Silently refresh from Firestore in background for latest credits/data
+        DB.loadUsers().then(() => {
+          const fresh = DB.userBy(firebaseUser.email);
+          if (fresh) {
+            // Never downgrade profileComplete from true to false
+            if (u.profileComplete && !fresh.profileComplete) fresh.profileComplete = true;
+            DB.setCur(fresh);
+          }
+        }).catch(() => {});
+      } else {
+        // ── STEP 2: No local session — load from Firestore ──
+        await DB.loadUsers();
+        u = DB.userBy(firebaseUser.email);
+
+        if (!u) {
+          // Brand-new account — create Firestore profile
+          u = {
+            email:           firebaseUser.email,
+            role:            isAdmin ? 'admin' : 'user',
+            name:            firebaseUser.displayName || (isAdmin ? 'City Admin' : ''),
+            credits:         0,
+            monthlyCredits:  0,
+            totalVouchers:   0,
+            lastReset:       DB.month(),
+            profileComplete: isAdmin || !!firebaseUser.displayName,
+            avatar:          firebaseUser.photoURL || '',
+            createdAt:       new Date().toISOString()
+          };
+          await DB.saveUser(u);
+        } else {
+          // Existing user found in Firestore
+          let changed = false;
+          // Admin email always gets correct role
+          if (isAdmin && u.role !== 'admin') {
+            u.role = 'admin'; u.profileComplete = true; changed = true;
+          }
+          // Never allow profileComplete to go backwards
+          if (!u.profileComplete && DB.curUser()?.profileComplete) {
+            u.profileComplete = true; changed = true;
+          }
+          if (!u.avatar && firebaseUser.photoURL) {
+            u.avatar = firebaseUser.photoURL; changed = true;
+          }
+          if (changed) await DB.saveUser(u);
+        }
+        DB.setCur(u);
+      }
+
+      // Subscribe to real-time feed updates
+      DB.subscribePosts(() => {
+        const cur = DB.curUser();
+        if (cur && document.getElementById('page-dashboard').classList.contains('active')) {
+          renderFeed(cur);
+        }
+        if (cur && cur.role === 'admin' &&
+            document.getElementById('page-admin').classList.contains('active')) {
+          renderAdmin();
+        }
+      });
+
+      const greeting = u.name ? `Welcome back, ${u.name}! 👋` : `Welcome! 👋`;
+      toast(greeting);
+      afterLogin(u);
+
+    } else {
+      // Signed out — clear everything
+      DB.clearCur();
+      goTo('landing');
+    }
+
+    setTimeout(initGoogleSignIn, 400);
+  });
+});
+
+// Fallback: if fb-ready never fires (config error), show a helpful message
+setTimeout(() => {
+  if (!window._FB_READY) {
+    document.getElementById('fb-loading-msg').textContent =
+      '⚠️ Firebase not connected. Check your config keys.';
+  }
+}, 8000);
+
+// ═══════════════════════════════════════
+//  PWA — Inject manifest + Service Worker
+//  Makes the app installable on mobile
+// ═══════════════════════════════════════
+(function initPWA() {
+  // Inline manifest as a Blob URL — no separate manifest.json file needed
+  const manifest = {
+    name: 'CleanCity — Report. Clean. Earn.',
+    short_name: 'CleanCity',
+    description: 'Report garbage sites, earn credits, help clean your city.',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#090e09',
+    theme_color: '#22c55e',
+    orientation: 'portrait-primary',
+    categories: ['utilities', 'social'],
+    icons: [
+      { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23090e09'/><text y='.9em' font-size='80'>🌿</text></svg>", sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+      { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23090e09'/><text y='.9em' font-size='80'>🌿</text></svg>", sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  const url  = URL.createObjectURL(blob);
+  document.getElementById('pwa-manifest').href = url;
+
+  // Register an inline Service Worker for offline caching
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+const CACHE = 'cleancity-v1';
+const SHELL = [self.location.href.replace('/sw.js','')];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(()=>{}));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  // Network-first for Firebase/API calls, cache-first for app shell
+  const isAPI = e.request.url.includes('firebase') ||
+                e.request.url.includes('googleapis') ||
+                e.request.url.includes('openstreetmap') ||
+                e.request.url.includes('nominatim');
+  if (isAPI) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  } else {
+    e.respondWith(
+      caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return res;
+      }))
+    );
+  }
+});`;
+    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl  = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl, { scope: './' })
+      .then(() => console.log('[CleanCity] Service Worker registered ✅'))
+      .catch(e  => console.log('[CleanCity] SW registration skipped:', e.message));
+  }
+
+  // Show install prompt when available
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show install button in nav after 3s if on mobile
+    setTimeout(() => {
+      if (deferredPrompt && window.innerWidth < 768) {
+        showInstallBanner();
+      }
+    }, 3000);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.remove();
+    toast('CleanCity installed! 🌿 Open from your home screen.', 'ok', 4000);
+  });
+
+  window.installApp = async function() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    const banner = document.getElementById('install-banner');
+    if (banner) banner.remove();
+  };
+
+  function showInstallBanner() {
+    if (document.getElementById('install-banner')) return;
+    const banner = document.createElement('div');
+    banner.id = 'install-banner';
+    banner.innerHTML = `
+      <div style="position:fixed;bottom:calc(64px + max(0px,env(safe-area-inset-bottom)));left:.75rem;right:.75rem;z-index:500;
+           background:linear-gradient(135deg,#0d1f0d,#0f2a0f);border:1px solid rgba(34,197,94,.35);
+           border-radius:14px;padding:.9rem 1rem;display:flex;align-items:center;gap:.75rem;
+           box-shadow:0 8px 32px rgba(0,0,0,.6);backdrop-filter:blur(12px)">
+        <span style="font-size:1.8rem">🌿</span>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:.9rem;color:#e4f2e4">Add to Home Screen</div>
+          <div style="font-size:.75rem;color:#607060;margin-top:.15rem">Install CleanCity as an app</div>
+        </div>
+        <button onclick="installApp()" style="background:#22c55e;color:#000;border:none;border-radius:8px;padding:.42rem .9rem;font-weight:700;font-si        <button onclick="installApp()" style="background:#22c55e;color:#000;border:none;border-radius:8px;padding:.42rem .9rem;font-weight:700;font-size:.82rem;cursor:pointer;font-family:'Inter',sans-serif">Install</button>
+        <button onclick="document.getElementById('install-banner').remove()" style="background:none;border:none;color:#5a6e5a;cursor:pointer;font-size:1.2rem;padding:0 .2rem">✕</button>
+      </div>`;
+    document.body.appendChild(banner);
+  }
+})();
+</script>
+</body>
+</html>
